@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Xml.Linq;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Inventory;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection;
@@ -37,6 +38,7 @@ namespace DurabilityOverhaul.Patches
                 {
                     if (!item.HasDurability()) item.RegisterDurability(100);
                     comparedIndices = new List<int>();
+                    Campaign.Current.GetCampaignBehavior<ItemRosterElementDurabilityCampaignBehavior>().ValidateDurabilityInPlayerInventory(item.EquipmentElement);
                     ApplyDurabilityLine(__instance.TargetItemProperties, isPlayerItem || Helpers.GetInventory(false, true).Contains(item) ? item.GetDurability() : -1, true);
                 }
             }

@@ -3,7 +3,7 @@ using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
+using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
 using TaleWorlds.CampaignSystem;
@@ -20,6 +20,7 @@ using TaleWorlds.MountAndBlade;
 using TaleWorlds.ObjectSystem;
 using TaleWorlds.SaveSystem;
 using static TaleWorlds.CampaignSystem.Conversation.ConversationSentence;
+using System.Linq;
 
 namespace DurabilityOverhaul.Behavior
 {
@@ -49,8 +50,7 @@ namespace DurabilityOverhaul.Behavior
             if (item.EquipmentElement.Item != null)
             {
                 _itemRosterElementDurabilityValues.Add(item, value);
-                ValidateDurabilityInPlayerInventory();
-                SortDictionary();
+                ValidateDurabilityInPlayerInventory(item.EquipmentElement);
             }
         }
 
@@ -59,8 +59,7 @@ namespace DurabilityOverhaul.Behavior
             if (HasDurability(item))
             {
                 _itemRosterElementDurabilityValues.Remove(item);
-                ValidateDurabilityInPlayerInventory();
-                SortDictionary();
+                ValidateDurabilityInPlayerInventory(item.EquipmentElement);
                 return true;
             }
             else return false;
@@ -81,92 +80,65 @@ namespace DurabilityOverhaul.Behavior
             else return false;
         }
 
-        private void SortDictionary()
+        public void ValidateDurabilityInPlayerInventory(EquipmentElement ee)
         {
-            if (Helpers.InBattle)
+            bool inBattle = Helpers.InBattle;
+
+            if (!inBattle)
             {
-                return;
-            }
+                var equipped = Helpers.GetInventory(false, true);
 
-            Dictionary<ItemRosterElement, float> inv;
+                var kvps = _itemRosterElementDurabilityValues.Where(kvp => kvp.Key.EquipmentElement.IsEqualTo(ee));
 
-            inv = _itemRosterElementDurabilityValues;
+                var keys = kvps.Select(kvp => kvp.Key).ToList();
+                var values = kvps.Select(kvp => kvp.Value).ToList();
+                int maxAmount = keys.Max(ire => ire.Amount);
+                if (keys.Count < maxAmount)
+                {
+                    for (int i = 1; i < maxAmount; i++)
+                    {
+                        var ire = new ItemRosterElement(ee, i);
+                        if (!keys.Contains(ire))
+                        {
+                            float durability = MBRandom.RandomFloatRanged(0, 100);
+                            keys.Add(ire);
+                            values.Add(durability);
+                            _itemRosterElementDurabilityValues.Add(ire, durability);
+                        }
+                    }
+                }
 
-            List<EquipmentElement> ees = new List<EquipmentElement>();
-
-            foreach (var element in inv)
-            {
-                if (!ees.Contains(element.Key.EquipmentElement))
+                values = values.OrderByDescending(v => v).ToList();
+                bool preferOne = equipped.Any(ire => ire.EquipmentElement.IsEqualTo(ee));
+                if (preferOne)
                 {
-                    ees.Add(element.Key.EquipmentElement);
-                }
-            }
-
-            foreach (var ee in ees)
-            {
-                if (ee.IsInvalid())
+                    keys = keys.OrderBy(ire => ire, new PreferOneComparer()).ThenByDescending(x => x.Amount).ToList();
+                } 
+                else keys = keys.OrderByDescending(ire => ire.Amount).ToList();
+                for (int i = 0; i < keys.Count; i++)
                 {
-                    continue;
-                }
-                var common = inv.Where(x => x.Key.EquipmentElement.Equals(ee)).OrderByDescending(x => _itemRosterElementDurabilityValues[x.Key]).ToArray();
-                if (common.Length < 2)
-                {
-                    continue;
-                }
-                foreach (var ck in common)
-                {
-                    _itemRosterElementDurabilityValues.Remove(ck.Key);
-                }
-                bool inEquipment = Helpers.GetInventory(false, true).Contains(new ItemRosterElement(ee.Item, 1));
-                if (inEquipment) common[0] = new KeyValuePair<ItemRosterElement, float>(new ItemRosterElement(ee.Item, 1), common[0].Value);
-                for (int i = inEquipment ? 1 : 0; i < common.Length; i++)
-                {
-                    common[i] = new KeyValuePair<ItemRosterElement, float>(new ItemRosterElement(ee.Item, common.Length - i + 1), common[i].Value);
-                }
-                foreach (var ck in common)
-                {
-                    _itemRosterElementDurabilityValues.Add(ck.Key, ck.Value);
+                    _itemRosterElementDurabilityValues[keys[i]] = values[i];
                 }
             }
         }
 
-        private void ValidateDurabilityInPlayerInventory()
+        private class PreferOneComparer : IComparer<ItemRosterElement>
         {
-            List<ItemRosterElement> itemsInInventory = Helpers.GetInventory();
-            bool inBattle = Helpers.InBattle;
-            foreach (var item in itemsInInventory)
+            public int Compare(ItemRosterElement x, ItemRosterElement y)
             {
-                if (inBattle)
-                {
-                    if (!item.HasDurability()) _itemRosterElementDurabilityValues.Add(item, MBRandom.RandomFloatRanged(0, 100));
-                }
-                else
-                {
-                    for (int i = 1; i <= item.Amount; i++)
-                    {
-                        var nitm = new ItemRosterElement(item.EquipmentElement, i);
-                        if (!_itemRosterElementDurabilityValues.ContainsKey(nitm)) _itemRosterElementDurabilityValues.Add(nitm, 100);
-                    }
-                }
-            }
-            if (!inBattle)
-            {
-                List<ItemRosterElement> removeList = new List<ItemRosterElement>();
-                foreach (var kvp in _itemRosterElementDurabilityValues)
-                {
-                    if (!itemsInInventory.Any(ire => ire.EquipmentElement.IsEqualTo(kvp.Key.EquipmentElement))) removeList.Add(kvp.Key);
-                }
-                foreach (var item in removeList)
-                {
-                    _itemRosterElementDurabilityValues.Remove(item);
-                }
+                bool x1 = x.Amount == 1;
+                bool y1 = y.Amount == 1;
+
+                if (x1 != y1)
+                    return x1 ? -1 : 1;
+
+                    return 0;
             }
         }
 
         public override void RegisterEvents()
         {
             CampaignEvents.TickEvent.AddNonSerializedListener(this, ReduceDurability);
-            CampaignEvents.TickEvent.AddNonSerializedListener(this, (dt) => { ValidateDurabilityInPlayerInventory(); SortDictionary(); });
             CampaignEvents.OnAfterSessionLaunchedEvent.AddNonSerializedListener(this, new Action<CampaignGameStarter>(OnAfterSessionLaunchedEvent));
         }
 
@@ -194,7 +166,13 @@ namespace DurabilityOverhaul.Behavior
                 outputToken: "durability_notable_repair_weapons_b",
                 text: "Yes of course! Come into my humble smithy and let me have a look at your weapons...",
                 conditionDelegate: null,
-                consequenceDelegate: () => { ValidateDurabilityInPlayerInventory(); SortDictionary(); UpdateTextVariables(); },
+                consequenceDelegate: () =>
+                {
+                    foreach (var ee in _itemRosterElementDurabilityValues.Keys.Select(ire => ire.EquipmentElement).Distinct())
+                    {
+                        ValidateDurabilityInPlayerInventory(ee);
+                    }
+                },
                 priority: 100,
                 clickableConditionDelegate: null
             );
