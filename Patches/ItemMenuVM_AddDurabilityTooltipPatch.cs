@@ -28,18 +28,22 @@ namespace DurabilityOverhaul.Patches
             var targetItem = (Traverse.Create(__instance).Field("_targetItem").GetValue() as ItemVM)?.ItemRosterElement;
             var comparedItem = (Traverse.Create(__instance).Field("_comparedItem").GetValue() as ItemVM)?.ItemRosterElement;
 
-            bool idDurable, isPlayerItem = __instance.IsPlayerItem;
+            bool idDurable, isPlayerItem;
             if (targetItem.HasValue)
             {
                 var item = targetItem.Value;
                 var itemObj = item.EquipmentElement.Item;
                 idDurable = __instance.IsDurable();
+                isPlayerItem = __instance.IsPlayerItem || Helpers.GetInventory(false, true).Contains(item);
                 if (idDurable)
                 {
-                    if (!item.HasDurability()) item.RegisterDurability(100);
+                    if (isPlayerItem)
+                    {
+                        if (!item.HasDurability()) item.RegisterDurability(100);
+                        ItemRosterElementDurabilityExtensions.Behavior.ValidateDurabilityInPlayerInventory(item.EquipmentElement);
+                    }
                     comparedIndices = new List<int>();
-                    Campaign.Current.GetCampaignBehavior<ItemRosterElementDurabilityCampaignBehavior>().ValidateDurabilityInPlayerInventory(item.EquipmentElement);
-                    ApplyDurabilityLine(__instance.TargetItemProperties, isPlayerItem || Helpers.GetInventory(false, true).Contains(item) ? item.GetDurability() : -1, true);
+                    ApplyDurabilityLine(__instance.TargetItemProperties, isPlayerItem ? item.GetDurability() : -1, true);
                 }
             }
             if (comparedItem.HasValue)
@@ -47,11 +51,15 @@ namespace DurabilityOverhaul.Patches
                 var item = comparedItem.Value;
                 var itemObj = item.EquipmentElement.Item;
                 idDurable = __instance.IsDurable(true);
+                isPlayerItem = Helpers.GetInventory().Contains(item);
                 if (idDurable)
                 {
-                    if (!item.HasDurability()) item.RegisterDurability(100);
-                    Campaign.Current.GetCampaignBehavior<ItemRosterElementDurabilityCampaignBehavior>().ValidateDurabilityInPlayerInventory(item.EquipmentElement);
-                    ApplyDurabilityLine(__instance.ComparedItemProperties, Helpers.GetInventory().Contains(item) ? item.GetDurability() : -1, false);
+                    if (isPlayerItem)
+                    {
+                        if (!item.HasDurability()) item.RegisterDurability(100);
+                        ItemRosterElementDurabilityExtensions.Behavior.ValidateDurabilityInPlayerInventory(item.EquipmentElement);
+                    }
+                    ApplyDurabilityLine(__instance.ComparedItemProperties, isPlayerItem ? item.GetDurability() : -1, false);
                 }
             }
         }

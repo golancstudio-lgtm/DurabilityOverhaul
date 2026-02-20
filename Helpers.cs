@@ -1,12 +1,19 @@
 ﻿using DurabilityOverhaul.Behavior;
+using HarmonyLib;
+using Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.CampaignSystem.Settlements.Locations;
+using TaleWorlds.CampaignSystem.Settlements.Workshops;
 using TaleWorlds.Core;
+using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 
 namespace DurabilityOverhaul
@@ -42,6 +49,33 @@ namespace DurabilityOverhaul
                 itemsInInventory.Remove(item);
             }
             return itemsInInventory;
+        }
+
+        public static T? GetVariableValue<T>(string variableName)
+        {
+            var dic = (Traverse.Create(typeof(MBTextManager)).Field("TextContext").Field("_variables").GetValue() as Dictionary<string, TextObject>);
+            if (dic == null) return default;
+            if (dic.TryGetValue(variableName, out TextObject? textObject))
+            {
+                if (textObject == null) return default;
+                var value = Convert.ChangeType(textObject.Value, typeof(T));
+                return value == null ? default : (T)value;
+            }
+            else return default;
+        }
+
+        public static Workshop? FindCurrentWorkshop(bool setOwnerCharacterProperties = true)
+        {
+            IAgent oneToOneConversationAgent = Campaign.Current.ConversationManager.OneToOneConversationAgent;
+            LocationCharacter locationCharacter = Settlement.CurrentSettlement.LocationComplex.FindCharacter(oneToOneConversationAgent);
+            string? specialTag = locationCharacter?.SpecialTargetTag;
+            if (!string.IsNullOrEmpty(specialTag))
+            {
+                var workshop = Settlement.CurrentSettlement.Town.Workshops.FirstOrDefault(x => x.Tag == specialTag);
+                if (setOwnerCharacterProperties) StringHelpers.SetCharacterProperties("OWNER", workshop?.Owner.CharacterObject, null, false);
+                return workshop;
+            }
+            else return null;
         }
 
         public static bool InBattle =>
