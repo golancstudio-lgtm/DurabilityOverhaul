@@ -50,6 +50,7 @@ namespace DurabilityOverhaul.Patches
                 if (idDurable)
                 {
                     if (!item.HasDurability()) item.RegisterDurability(100);
+                    Campaign.Current.GetCampaignBehavior<ItemRosterElementDurabilityCampaignBehavior>().ValidateDurabilityInPlayerInventory(item.EquipmentElement);
                     ApplyDurabilityLine(__instance.ComparedItemProperties, Helpers.GetInventory().Contains(item) ? item.GetDurability() : -1, false);
                 }
             }
