@@ -29,7 +29,7 @@ namespace DurabilityOverhaul.Behavior
 {
     public class ItemRosterElementDurabilityCampaignBehavior : CampaignBehaviorBase
     {
-        private Dictionary<ItemRosterElement, float> _itemRosterElementDurabilityValues = new Dictionary<ItemRosterElement, float>();
+        private Dictionary<DurabilityKey, float> _itemRosterElementDurabilityValues = new Dictionary<DurabilityKey, float>();
 
         private float durabilityDecayCooldown = 2, durabilityDecayMaxValue = 10, timeFromLastDecay = 0;
 
@@ -39,36 +39,36 @@ namespace DurabilityOverhaul.Behavior
 
         public ItemRosterElementDurabilityCampaignBehavior()
         {
-            _itemRosterElementDurabilityValues = new Dictionary<ItemRosterElement, float>();
+            _itemRosterElementDurabilityValues = new Dictionary<DurabilityKey, float>();
         }
 
-        public float GetDurability(ItemRosterElement item) => _itemRosterElementDurabilityValues.TryGetValue(item, out float result) ? result : -1f;
+        public float GetDurability(DurabilityKey item) => _itemRosterElementDurabilityValues.TryGetValue(item, out float result) ? result : -1f;
         
-        public void SetDurability(ItemRosterElement item, float newValue) => _itemRosterElementDurabilityValues[item] = TaleWorlds.Library.MathF.Clamp(newValue, 0, 100);
+        public void SetDurability(DurabilityKey item, float newValue) => _itemRosterElementDurabilityValues[item] = TaleWorlds.Library.MathF.Clamp(newValue, 0, 100);
 
-        public void RegisterDurability(ItemRosterElement item) => RegisterDurability(item, MBRandom.RandomFloatRanged(0, 100));
+        public void RegisterDurability(DurabilityKey item) => RegisterDurability(item, MBRandom.RandomFloatRanged(0, 100));
         
-        public void RegisterDurability(ItemRosterElement item, float value)
+        public void RegisterDurability(DurabilityKey item, float value)
         {
-            if (item.EquipmentElement.Item != null)
+            if (item.ire.EquipmentElement.Item != null)
             {
                 _itemRosterElementDurabilityValues.Add(item, value);
-                ValidateDurabilityInPlayerInventory(item.EquipmentElement);
+                ValidateDurabilityInPlayerInventory(item.ire.EquipmentElement);
             }
         }
 
-        public bool UnregisterDurability(ItemRosterElement item)
+        public bool UnregisterDurability(DurabilityKey item)
         {
             if (HasDurability(item))
             {
                 _itemRosterElementDurabilityValues.Remove(item);
-                ValidateDurabilityInPlayerInventory(item.EquipmentElement);
+                ValidateDurabilityInPlayerInventory(item.ire.EquipmentElement);
                 return true;
             }
             else return false;
         }
 
-        public bool HasDurability(ItemRosterElement item) => _itemRosterElementDurabilityValues.ContainsKey(item);
+        public bool HasDurability(DurabilityKey item) => _itemRosterElementDurabilityValues.ContainsKey(item);
 
         public bool IsDurable(object obj, bool comparedItem = false)
         {
@@ -83,6 +83,8 @@ namespace DurabilityOverhaul.Behavior
             else return false;
         }
 
+        public void RemoveAllBattleElements() => _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Where(kvp => !kvp.Key.fromBattle).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+
         public void ValidateDurabilityInPlayerInventory(EquipmentElement ee)
         {
             bool inBattle = Helpers.InBattle;
@@ -91,22 +93,22 @@ namespace DurabilityOverhaul.Behavior
             {
                 var equipped = Helpers.GetInventory(false, true);
 
-                var kvps = _itemRosterElementDurabilityValues.Where(kvp => kvp.Key.EquipmentElement.IsEqualTo(ee));
+                var kvps = _itemRosterElementDurabilityValues.Where(kvp => kvp.Key.ire.EquipmentElement.IsEqualTo(ee));
 
                 var keys = kvps.Select(kvp => kvp.Key).ToList();
                 var values = kvps.Select(kvp => kvp.Value).ToList();
-                int maxAmount = keys.Max(ire => ire.Amount);
+                int maxAmount = keys.Max(ire => ire.ire.Amount);
                 if (keys.Count < maxAmount)
                 {
                     for (int i = 1; i < maxAmount; i++)
                     {
                         var ire = new ItemRosterElement(ee, i);
-                        if (!keys.Contains(ire))
+                        if (!keys.Contains((DurabilityKey)ire))
                         {
                             float durability = MBRandom.RandomFloatRanged(0, 100);
-                            keys.Add(ire);
+                            keys.Add((DurabilityKey)ire);
                             values.Add(durability);
-                            _itemRosterElementDurabilityValues.Add(ire, durability);
+                            _itemRosterElementDurabilityValues.Add((DurabilityKey)ire, durability);
                         }
                     }
                 }
@@ -115,13 +117,27 @@ namespace DurabilityOverhaul.Behavior
                 bool preferOne = equipped.Any(ire => ire.EquipmentElement.IsEqualTo(ee));
                 if (preferOne)
                 {
-                    keys = keys.OrderBy(ire => ire, new PreferOneComparer()).ThenByDescending(x => x.Amount).ToList();
+                    keys = keys.OrderBy(ire => ire, new PreferOneComparer()).ThenByDescending(x => x.ire.Amount).ToList();
                 } 
-                else keys = keys.OrderByDescending(ire => ire.Amount).ToList();
+                else keys = keys.OrderByDescending(ire => ire.ire.Amount).ToList();
                 for (int i = 0; i < keys.Count; i++)
                 {
                     _itemRosterElementDurabilityValues[keys[i]] = values[i];
                 }
+            }
+        }
+
+        public void ValidateDurabilityOnlyInInventory()
+        {
+            var inv = Helpers.GetInventory();
+            var markForRemove = new List<DurabilityKey>();
+            foreach (var ire in _itemRosterElementDurabilityValues)
+            {
+                if (!inv.Any(ire_inv => ire_inv.EquipmentElement.IsEqualTo(ire.Key.ire.EquipmentElement))) markForRemove.Add(ire.Key);
+            }
+            foreach (var ire in markForRemove)
+            {
+                _itemRosterElementDurabilityValues.Remove(ire);
             }
         }
 
@@ -143,6 +159,7 @@ namespace DurabilityOverhaul.Behavior
         {
             CampaignEvents.TickEvent.AddNonSerializedListener(this, ReduceDurability);
             CampaignEvents.OnAfterSessionLaunchedEvent.AddNonSerializedListener(this, new Action<CampaignGameStarter>(OnAfterSessionLaunchedEvent));
+            CampaignEvents.OnPlayerBattleEndEvent.AddNonSerializedListener(this, x => RemoveAllBattleElements());
         }
 
         private void OnAfterSessionLaunchedEvent(CampaignGameStarter starter)
@@ -204,11 +221,12 @@ namespace DurabilityOverhaul.Behavior
                 conditionDelegate: null,
                 consequenceDelegate: new OnConsequenceDelegate(() =>
                 {
-                    var ees = _itemRosterElementDurabilityValues.Keys.Select(ire => ire.EquipmentElement).Distinct().ToArray();
+                    var ees = _itemRosterElementDurabilityValues.Keys.Select(ire => ire.ire.EquipmentElement).Distinct().ToArray();
                     foreach (var ee in ees)
                     {
                         ValidateDurabilityInPlayerInventory(ee);
                     }
+                    ValidateDurabilityOnlyInInventory();
                     UpdateRepairTextVariables(0.5f);
                 }),
                 priority: 100,
@@ -277,7 +295,7 @@ namespace DurabilityOverhaul.Behavior
                     int cost = Helpers.GetVariableValue<int>("IRED0_RPCOST");
                     GiveGoldAction.ApplyForCharacterToSettlement(Hero.MainHero, Settlement.CurrentSettlement, cost);
 
-                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<ItemRosterElement, float>(kvp.Key, 100)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<DurabilityKey, float>(kvp.Key, 100)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
                 },
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair0OnClickableCondition),
@@ -294,7 +312,7 @@ namespace DurabilityOverhaul.Behavior
                     int cost = Helpers.GetVariableValue<int>("IRED50_RPCOST");
                     GiveGoldAction.ApplyForCharacterToSettlement(Hero.MainHero, Settlement.CurrentSettlement, cost);
 
-                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<ItemRosterElement, float>(kvp.Key, kvp.Value > 50 ? 100 : kvp.Value)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<DurabilityKey, float>(kvp.Key, kvp.Value > 50 ? 100 : kvp.Value)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
                 },
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair50OnClickableCondition),
@@ -312,7 +330,7 @@ namespace DurabilityOverhaul.Behavior
                     Hero.MainHero.ChangeHeroGold(-cost);
                     GiveGoldAction.ApplyForCharacterToSettlement(Hero.MainHero, Settlement.CurrentSettlement, cost);
 
-                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<ItemRosterElement, float>(kvp.Key, kvp.Value > 75 ? 100 : kvp.Value)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<DurabilityKey, float>(kvp.Key, kvp.Value > 75 ? 100 : kvp.Value)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
                 },
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair75OnClickableCondition),
@@ -372,11 +390,12 @@ namespace DurabilityOverhaul.Behavior
                 conditionDelegate: null,
                 consequenceDelegate: () =>
                 {
-                    var ees = _itemRosterElementDurabilityValues.Keys.Select(ire => ire.EquipmentElement).Distinct().ToArray();
+                    var ees = _itemRosterElementDurabilityValues.Keys.Select(ire => ire.ire.EquipmentElement).Distinct().ToArray();
                     foreach (var ee in ees)
                     {
                         ValidateDurabilityInPlayerInventory(ee);
                     }
+                    ValidateDurabilityOnlyInInventory();
                     UpdateRepairTextVariables();
                 },
                 priority: 100,
@@ -413,7 +432,7 @@ namespace DurabilityOverhaul.Behavior
                     int cost = Helpers.GetVariableValue<int>("IRED0_RPCOST");
                     GiveGoldAction.ApplyBetweenCharacters(Hero.MainHero, Hero.OneToOneConversationHero, cost);
 
-                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<ItemRosterElement, float>(kvp.Key, 100)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<DurabilityKey, float>(kvp.Key, 100)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
                 },
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair0OnClickableCondition),
@@ -430,7 +449,7 @@ namespace DurabilityOverhaul.Behavior
                     int cost = Helpers.GetVariableValue<int>("IRED50_RPCOST");
                     GiveGoldAction.ApplyBetweenCharacters(Hero.MainHero, Hero.OneToOneConversationHero, cost);
 
-                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<ItemRosterElement, float>(kvp.Key, kvp.Value > 50 ? 100 : kvp.Value)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<DurabilityKey, float>(kvp.Key, kvp.Value > 50 ? 100 : kvp.Value)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
                 },
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair50OnClickableCondition),
@@ -448,7 +467,7 @@ namespace DurabilityOverhaul.Behavior
                     Hero.MainHero.ChangeHeroGold(-cost);
                     GiveGoldAction.ApplyBetweenCharacters(Hero.MainHero, Hero.OneToOneConversationHero, cost);
 
-                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<ItemRosterElement, float>(kvp.Key, kvp.Value > 75 ? 100 : kvp.Value)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<DurabilityKey, float>(kvp.Key, kvp.Value > 75 ? 100 : kvp.Value)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
                 },
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair75OnClickableCondition),
@@ -578,7 +597,7 @@ namespace DurabilityOverhaul.Behavior
 
         private void RestoreData(List<string> dataToSave)
         {
-            _itemRosterElementDurabilityValues = new Dictionary<ItemRosterElement, float>();
+            _itemRosterElementDurabilityValues = new Dictionary<DurabilityKey, float>();
             foreach (var dts in dataToSave)
             {
                 var temp = dts.Split(':');
@@ -587,7 +606,7 @@ namespace DurabilityOverhaul.Behavior
                 if (!int.TryParse(temp[1], out int amount)) throw new MBInvalidParameterException("amount");
                 if (!float.TryParse(temp[2], out float durabilityValue)) throw new MBInvalidParameterException("durabilityValue");
                 var ire = new ItemRosterElement(ito, amount);
-                _itemRosterElementDurabilityValues.Add(ire, durabilityValue);
+                _itemRosterElementDurabilityValues.Add((DurabilityKey)ire, durabilityValue);
             }
             InformationManager.DisplayMessage(new InformationMessage($"Loaded directory with {dataToSave.Count} lines"));
             InformationManager.DisplayMessage(new InformationMessage($"Sanity check: dataToSave.Count({dataToSave.Count}) == _itemRosterElementDurabilityValues.Count({_itemRosterElementDurabilityValues.Count}) --> {dataToSave.Count == _itemRosterElementDurabilityValues.Count}"));
@@ -599,8 +618,8 @@ namespace DurabilityOverhaul.Behavior
             foreach (var ired in _itemRosterElementDurabilityValues)
             {
                 string
-                    id = ired.Key.EquipmentElement.Item.StringId,
-                    amount = ired.Key.Amount.ToString(),
+                    id = ired.Key.ire.EquipmentElement.Item.StringId,
+                    amount = ired.Key.ire.Amount.ToString(),
                     durabilityValue = ired.Value.ToString();
                 result.Add($"{id}:{amount}:{durabilityValue}");
             }
@@ -614,12 +633,33 @@ namespace DurabilityOverhaul.Behavior
     {
         public static readonly ItemRosterElementDurabilityCampaignBehavior Behavior = Campaign.Current.GetCampaignBehavior<ItemRosterElementDurabilityCampaignBehavior>();
 
-        public static float GetDurability(this ItemRosterElement item) => Behavior.GetDurability(item);
-        public static void SetDurability(this ItemRosterElement item, float newValue) => Behavior.SetDurability(item, newValue);
-        public static void RegisterDurability(this ItemRosterElement item) => Behavior.RegisterDurability(item);
-        public static void RegisterDurability(this ItemRosterElement item, float value) => Behavior.RegisterDurability(item, value);
-        public static bool UnregisterDurability(this ItemRosterElement item) => Behavior.UnregisterDurability(item);
-        public static bool HasDurability(this ItemRosterElement item) => Behavior.HasDurability(item);
+        public static float GetDurability(this DurabilityKey item) => Behavior.GetDurability(item);
+        public static void SetDurability(this DurabilityKey item, float newValue) => Behavior.SetDurability(item, newValue);
+        public static void RegisterDurability(this DurabilityKey item) => Behavior.RegisterDurability(item);
+        public static void RegisterDurability(this DurabilityKey item, float value) => Behavior.RegisterDurability(item, value);
+        public static bool UnregisterDurability(this DurabilityKey item) => Behavior.UnregisterDurability(item);
+        public static bool HasDurability(this DurabilityKey item) => Behavior.HasDurability(item);
         public static bool IsDurable(this object obj, bool comparedItem = false) => Behavior.IsDurable(obj, comparedItem);
+    }
+
+    public struct DurabilityKey
+    {
+        public ItemRosterElement ire;
+        public bool fromBattle;
+
+        public DurabilityKey(ItemRosterElement ire)
+        {
+            this.ire = ire;
+            fromBattle = false;
+        }
+        public DurabilityKey(ItemRosterElement ire, bool fromBattle) : this(ire)
+        {
+            this.fromBattle = fromBattle;
+        }
+
+        public override string ToString() => ire.ToString() + $"fromBattle: {fromBattle}";
+
+        public static implicit operator ItemRosterElement(DurabilityKey x) => x.ire;
+        public static explicit operator DurabilityKey(ItemRosterElement x) => new DurabilityKey(x);
     }
 }

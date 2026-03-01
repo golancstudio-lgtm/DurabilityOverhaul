@@ -33,14 +33,15 @@ namespace DurabilityOverhaul.Patches
             var ee = new EquipmentElement(attackerWeapon.Item, attackerWeapon.ItemModifier);
             var ire = new ItemRosterElement(ee, 1);
             if (!ire.IsDurable()) return false;
+            var dk = new DurabilityKey(ire, true);
 
-            if (!ire.HasDurability())
+            if (!dk.HasDurability())
             {
                 // If it wasn't registered yet (common in missions), register it once.
-                ire.RegisterDurability();
+                dk.RegisterDurability();
             }
 
-            durability = ire.GetDurability();
+            durability = dk.GetDurability();
             return durability >= 0f;
         }
 

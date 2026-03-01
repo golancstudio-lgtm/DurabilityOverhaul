@@ -39,11 +39,11 @@ namespace DurabilityOverhaul.Patches
                 {
                     if (isPlayerItem)
                     {
-                        if (!item.HasDurability()) item.RegisterDurability(100);
+                        if (!((DurabilityKey)item).HasDurability()) ((DurabilityKey)item).RegisterDurability(100);
                         ItemRosterElementDurabilityExtensions.Behavior.ValidateDurabilityInPlayerInventory(item.EquipmentElement);
                     }
                     comparedIndices = new List<int>();
-                    ApplyDurabilityLine(__instance.TargetItemProperties, isPlayerItem ? item.GetDurability() : -1, true);
+                    ApplyDurabilityLine(__instance.TargetItemProperties, isPlayerItem ? ((DurabilityKey)item).GetDurability() : -1, true);
                 }
             }
             if (comparedItem.HasValue)
@@ -56,10 +56,10 @@ namespace DurabilityOverhaul.Patches
                 {
                     if (isPlayerItem)
                     {
-                        if (!item.HasDurability()) item.RegisterDurability(100);
+                        if (!((DurabilityKey)item).HasDurability()) ((DurabilityKey)item).RegisterDurability(100);
                         ItemRosterElementDurabilityExtensions.Behavior.ValidateDurabilityInPlayerInventory(item.EquipmentElement);
                     }
-                    ApplyDurabilityLine(__instance.ComparedItemProperties, isPlayerItem ? item.GetDurability() : -1, false);
+                    ApplyDurabilityLine(__instance.ComparedItemProperties, isPlayerItem ? ((DurabilityKey)item).GetDurability() : -1, false);
                 }
             }
         }
