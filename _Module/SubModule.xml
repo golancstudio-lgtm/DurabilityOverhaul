@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <Module>
   <Id value="DurabilityOverhaul" />
   <Name value="DurabilityOverhaul" />
@@ -8,6 +8,7 @@
   <ModuleType value="Community" />
   <DependedModules>
     <DependedModule Id="Bannerlord.Harmony"/>
+	  <DependedModule Id="Bannerlord.UIExtenderEx"/>
     <DependedModule Id="Native" />
     <DependedModule Id="SandBoxCore" />
     <DependedModule Id="Sandbox" />

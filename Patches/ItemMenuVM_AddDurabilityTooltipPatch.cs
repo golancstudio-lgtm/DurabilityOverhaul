@@ -1,4 +1,4 @@
-﻿using DurabilityOverhaul.Behavior;
+using DurabilityOverhaul.Behavior;
 using HarmonyLib;
 using System;
 using System.Collections.Generic;
@@ -64,7 +64,7 @@ namespace DurabilityOverhaul.Patches
             }
         }
 
-        private static void ApplyDurabilityLine(MBBindingList<ItemMenuTooltipPropertyVM> props, float durabilityValue, bool showDefenition)
+        private static void ApplyDurabilityLine(MBBindingList<ItemMenuTooltipPropertyVM> props, float durabilityValue, bool showDefinition)
         {
             if (props == null) return;
 
@@ -76,14 +76,14 @@ namespace DurabilityOverhaul.Patches
                 props.Remove(existing);
 
             props.Add(new ItemMenuTooltipPropertyVM(
-                definition: showDefenition ? definition : " ",
+                definition: showDefinition ? definition : " ",
                 value: durabilityValue != -1 ? $"{durabilityValue:0}%" : "?",
                 textHeight: 0,
                 onlyShowWhenExtended: false,
                 propertyHint: null
             ));
 
-            if (showDefenition)
+            if (showDefinition)
             {
                 for (int i = 0; i < props.Count; i++)
                 {

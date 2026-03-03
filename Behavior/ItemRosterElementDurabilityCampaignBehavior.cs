@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
@@ -32,8 +32,6 @@ namespace DurabilityOverhaul.Behavior
         private Dictionary<DurabilityKey, float> _itemRosterElementDurabilityValues = new Dictionary<DurabilityKey, float>();
 
         private float durabilityDecayCooldown = 2, durabilityDecayMaxValue = 10, timeFromLastDecay = 0;
-
-        private readonly Dictionary<int, int> repairCosts = new Dictionary<int, int>() { { 75, 25 }, { 50, 50 }, { 0, 150 } };
 
         private readonly float noteableRelationThreshold = -5;
 
@@ -100,7 +98,7 @@ namespace DurabilityOverhaul.Behavior
                 int maxAmount = keys.Max(ire => ire.ire.Amount);
                 if (keys.Count < maxAmount)
                 {
-                    for (int i = 1; i < maxAmount; i++)
+                    for (int i = 1; i <= maxAmount; i++)
                     {
                         var ire = new ItemRosterElement(ee, i);
                         if (!keys.Contains((DurabilityKey)ire))
@@ -141,17 +139,14 @@ namespace DurabilityOverhaul.Behavior
             }
         }
 
-        private class PreferOneComparer : IComparer<ItemRosterElement>
+        private class PreferOneComparer : IComparer<DurabilityKey>
         {
-            public int Compare(ItemRosterElement x, ItemRosterElement y)
+            public int Compare(DurabilityKey x, DurabilityKey y)
             {
-                bool x1 = x.Amount == 1;
-                bool y1 = y.Amount == 1;
-
-                if (x1 != y1)
-                    return x1 ? -1 : 1;
-
-                    return 0;
+                bool x1 = x.ire.Amount == 1;
+                bool y1 = y.ire.Amount == 1;
+                if (x1 != y1) return x1 ? -1 : 1;
+                return 0;
             }
         }
 
@@ -221,13 +216,14 @@ namespace DurabilityOverhaul.Behavior
                 conditionDelegate: null,
                 consequenceDelegate: new OnConsequenceDelegate(() =>
                 {
+                    EnsureAllPlayerWeaponsHaveDurability();
                     var ees = _itemRosterElementDurabilityValues.Keys.Select(ire => ire.ire.EquipmentElement).Distinct().ToArray();
                     foreach (var ee in ees)
                     {
                         ValidateDurabilityInPlayerInventory(ee);
                     }
                     ValidateDurabilityOnlyInInventory();
-                    UpdateRepairTextVariables(0.5f);
+                    UpdateRepairTextVariables(0.5f, Helpers.GetTotalRTInWarehouse(Settlement.CurrentSettlement));
                 }),
                 priority: 100,
                 clickableConditionDelegate: null
@@ -268,7 +264,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_shopworker1",
                 inputToken: "shopkeeper_durability_repair1",
                 outputToken: "shopkeeper_durability_repair2",
-                text: "After some observations, here is the the state of your weapons:\n{IRED100} of your blades have 100% durability.\n{IRED75} of your blades have over 75% durability.\n{IRED50} of your blades have over 50% durability.\n{IRED0} of your blades have less than 50% durability.",
+                text: "After some observations, here is the state of your weapons:\n{IRED100} of your blades have 100% durability.\n{IRED75} of your blades have over 75% durability.\n{IRED50} of your blades have over 50% durability.\n{IRED0} of your blades have less than 50% durability.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -278,7 +274,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_shopworker2",
                 inputToken: "shopkeeper_durability_repair2",
                 outputToken: "durability_owner_repair_options",
-                text: "Repairing all your weapons will cost you {IRED0_RPCOST} {GOLD_ICON}. What do you say boss??",
+                text: "Repairing all your weapons will cost you {IRED0_RPCOST} {GOLD_ICON}. What do you say, boss?",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -290,13 +286,7 @@ namespace DurabilityOverhaul.Behavior
                 outputToken: "durability_shopworker_repair_paid",
                 text: "Yes! Repair all my weapons. {IRED0_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
-                consequenceDelegate: () =>
-                {
-                    int cost = Helpers.GetVariableValue<int>("IRED0_RPCOST");
-                    GiveGoldAction.ApplyForCharacterToSettlement(Hero.MainHero, Settlement.CurrentSettlement, cost);
-
-                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<DurabilityKey, float>(kvp.Key, 100)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
-                },
+                consequenceDelegate: () => ApplyRepairWithWarehouseAll(0.5f, payToNotable: false),
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair0OnClickableCondition),
                 persuasionOptionDelegate: null
@@ -307,13 +297,7 @@ namespace DurabilityOverhaul.Behavior
                 outputToken: "durability_shopworker_repair_paid",
                 text: "Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
-                consequenceDelegate: () =>
-                {
-                    int cost = Helpers.GetVariableValue<int>("IRED50_RPCOST");
-                    GiveGoldAction.ApplyForCharacterToSettlement(Hero.MainHero, Settlement.CurrentSettlement, cost);
-
-                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<DurabilityKey, float>(kvp.Key, kvp.Value > 50 ? 100 : kvp.Value)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
-                },
+                consequenceDelegate: () => ApplyRepairWithWarehouse50(0.5f, payToNotable: false),
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair50OnClickableCondition),
                 persuasionOptionDelegate: null
@@ -324,14 +308,7 @@ namespace DurabilityOverhaul.Behavior
                 outputToken: "durability_shopworker_repair_paid",
                 text: "Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
-                consequenceDelegate: () =>
-                {
-                    int cost = Helpers.GetVariableValue<int>("IRED75_RPCOST");
-                    Hero.MainHero.ChangeHeroGold(-cost);
-                    GiveGoldAction.ApplyForCharacterToSettlement(Hero.MainHero, Settlement.CurrentSettlement, cost);
-
-                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<DurabilityKey, float>(kvp.Key, kvp.Value > 75 ? 100 : kvp.Value)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
-                },
+                consequenceDelegate: () => ApplyRepairWithWarehouse75(0.5f, payToNotable: false),
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair75OnClickableCondition),
                 persuasionOptionDelegate: null
@@ -358,7 +335,7 @@ namespace DurabilityOverhaul.Behavior
                 clickableConditionDelegate: null
             );
             starter.AddDialogLine(
-                id: "durability_shopworker_payment_negetive",
+                id: "durability_shopworker_payment_negative",
                 inputToken: "durability_shopworker_repair_doesnt_get_paid",
                 outputToken: "shopkeeper_start",
                 text: "As you wish, boss.",
@@ -390,13 +367,14 @@ namespace DurabilityOverhaul.Behavior
                 conditionDelegate: null,
                 consequenceDelegate: () =>
                 {
+                    EnsureAllPlayerWeaponsHaveDurability();
                     var ees = _itemRosterElementDurabilityValues.Keys.Select(ire => ire.ire.EquipmentElement).Distinct().ToArray();
                     foreach (var ee in ees)
                     {
                         ValidateDurabilityInPlayerInventory(ee);
                     }
                     ValidateDurabilityOnlyInInventory();
-                    UpdateRepairTextVariables();
+                    UpdateRepairTextVariables(1.0f, Helpers.GetTotalRTInWarehouse(Settlement.CurrentSettlement));
                 },
                 priority: 100,
                 clickableConditionDelegate: null
@@ -405,7 +383,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_notable_presents_repair_costs",
                 inputToken: "durability_notable_repair_weapons_b",
                 outputToken: "durability_notable_repair_weapons_c",
-                text: "After some observations, here is the the state of your weapons:\n{IRED100} of your blades have 100% durability.\n{IRED75} of your blades have over 75% durability.\n{IRED50} of your blades have over 50% durability.\n{IRED0} of your blades have less than 50% durability.",
+                text: "After some observations, here is the state of your weapons:\n{IRED100} of your blades have 100% durability.\n{IRED75} of your blades have over 75% durability.\n{IRED50} of your blades have over 50% durability.\n{IRED0} of your blades have less than 50% durability.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -427,13 +405,7 @@ namespace DurabilityOverhaul.Behavior
                 outputToken: "durability_notable_get_paid",
                 text: "Yes! Repair all my weapons please. {IRED0_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
-                consequenceDelegate: () =>
-                {
-                    int cost = Helpers.GetVariableValue<int>("IRED0_RPCOST");
-                    GiveGoldAction.ApplyBetweenCharacters(Hero.MainHero, Hero.OneToOneConversationHero, cost);
-
-                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<DurabilityKey, float>(kvp.Key, 100)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
-                },
+                consequenceDelegate: () => ApplyRepairWithWarehouseAll(1.0f, payToNotable: true),
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair0OnClickableCondition),
                 persuasionOptionDelegate: null
@@ -444,13 +416,7 @@ namespace DurabilityOverhaul.Behavior
                 outputToken: "durability_notable_get_paid",
                 text: "Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
-                consequenceDelegate: () =>
-                {
-                    int cost = Helpers.GetVariableValue<int>("IRED50_RPCOST");
-                    GiveGoldAction.ApplyBetweenCharacters(Hero.MainHero, Hero.OneToOneConversationHero, cost);
-
-                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<DurabilityKey, float>(kvp.Key, kvp.Value > 50 ? 100 : kvp.Value)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
-                },
+                consequenceDelegate: () => ApplyRepairWithWarehouse50(1.0f, payToNotable: true),
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair50OnClickableCondition),
                 persuasionOptionDelegate: null
@@ -461,14 +427,7 @@ namespace DurabilityOverhaul.Behavior
                 outputToken: "durability_notable_get_paid",
                 text: "Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
-                consequenceDelegate: () =>
-                {
-                    int cost = Helpers.GetVariableValue<int>("IRED75_RPCOST");
-                    Hero.MainHero.ChangeHeroGold(-cost);
-                    GiveGoldAction.ApplyBetweenCharacters(Hero.MainHero, Hero.OneToOneConversationHero, cost);
-
-                    _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Select(kvp => new KeyValuePair<DurabilityKey, float>(kvp.Key, kvp.Value > 75 ? 100 : kvp.Value)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
-                },
+                consequenceDelegate: () => ApplyRepairWithWarehouse75(1.0f, payToNotable: true),
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair75OnClickableCondition),
                 persuasionOptionDelegate: null
@@ -488,14 +447,14 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_notable_payment_positive",
                 inputToken: "durability_notable_get_paid",
                 outputToken: "hero_main_options",
-                text: "Good as new! Nice doing bussiness with you.",
+                text: "Good as new! Nice doing business with you.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
                 clickableConditionDelegate: null
             );
             starter.AddDialogLine(
-                id: "durability_notable_payment_negetive",
+                id: "durability_notable_payment_negative",
                 inputToken: "durability_notable_doesnt_get_paid",
                 outputToken: "hero_main_options",
                 text: "As you wish. Let me know if you change your mind.",
@@ -506,17 +465,63 @@ namespace DurabilityOverhaul.Behavior
             );
         }
 
-        private bool Repair75OnClickableCondition(out TextObject? explanation) => RepairOnClickableCondition(out explanation, Helpers.GetVariableValue<int>("IRED75_RPCOST"));
-        private bool Repair50OnClickableCondition(out TextObject? explanation) => RepairOnClickableCondition(out explanation, Helpers.GetVariableValue<int>("IRED50_RPCOST"));
-        private bool Repair0OnClickableCondition(out TextObject? explanation) => RepairOnClickableCondition(out explanation, Helpers.GetVariableValue<int>("IRED0_RPCOST"));
-        private bool RepairOnClickableCondition(out TextObject? explanation, int cost)
+        /// <summary>
+        /// Registers durability for every durable weapon in the player's inventory that does not yet have an entry.
+        /// Call this when opening the repair dialog so newly added weapons are included in the count and repair options.
+        /// </summary>
+        private void EnsureAllPlayerWeaponsHaveDurability()
         {
-            if (Hero.OneToOneConversationHero != null && Hero.OneToOneConversationHero.IsNotable && Hero.OneToOneConversationHero.GetRelationWithPlayer() < noteableRelationThreshold)
+            foreach (ItemRosterElement ire in Helpers.GetInventory())
             {
-                explanation = new TextObject("Improve your relation to repair your weapons at this noteable.");
+                var dk = (DurabilityKey)ire;
+                if (!dk.HasDurability())
+                    RegisterDurability(dk);
+            }
+        }
+
+        private void ApplyRepairAll()
+        {
+            var keys = _itemRosterElementDurabilityValues.Keys.ToList();
+            foreach (var key in keys)
+                _itemRosterElementDurabilityValues[key] = 100f;
+        }
+
+        private void ApplyRepairThreshold(float minDurability)
+        {
+            var keys = _itemRosterElementDurabilityValues.Keys.ToList();
+            foreach (var key in keys)
+            {
+                if (_itemRosterElementDurabilityValues[key] > minDurability)
+                    _itemRosterElementDurabilityValues[key] = 100f;
+            }
+        }
+
+        private int GetRtNeededForOption(bool include75, bool include50, bool include0)
+        {
+            int count75 = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value < 100 && kvp.Value >= 75);
+            int count50 = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value < 75 && kvp.Value >= 50);
+            int count0 = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value < 50);
+            return (include75 ? count75 * IronUnitsPerWeapon75To100 : 0)
+                + (include50 ? count50 * IronUnitsPerWeapon50To75 : 0)
+                + (include0 ? count0 * IronUnitsPerWeapon0To50 : 0);
+        }
+
+        private bool Repair75OnClickableCondition(out TextObject? explanation) => RepairOnClickableCondition(out explanation, Helpers.GetVariableValue<int>("IRED75_RPCOST"), GetRtNeededForOption(true, false, false));
+        private bool Repair50OnClickableCondition(out TextObject? explanation) => RepairOnClickableCondition(out explanation, Helpers.GetVariableValue<int>("IRED50_RPCOST"), GetRtNeededForOption(true, true, false));
+        private bool Repair0OnClickableCondition(out TextObject? explanation) => RepairOnClickableCondition(out explanation, Helpers.GetVariableValue<int>("IRED0_RPCOST"), GetRtNeededForOption(true, true, true));
+        private bool RepairOnClickableCondition(out TextObject? explanation, int cost, int rtNeeded)
+        {
+            if (rtNeeded <= 0)
+            {
+                explanation = new TextObject("There is nothing to repair in this option.");
                 return false;
             }
-            else if (Hero.MainHero.Gold < cost)
+            if (Hero.OneToOneConversationHero != null && Hero.OneToOneConversationHero.IsNotable && Hero.OneToOneConversationHero.GetRelationWithPlayer() < noteableRelationThreshold)
+            {
+                explanation = new TextObject("Improve your relation to repair your weapons at this notable.");
+                return false;
+            }
+            if (Hero.MainHero.Gold < cost)
             {
                 explanation = new TextObject("You don't have enough money to repair all of your weapons.");
                 return false;
@@ -541,25 +546,103 @@ namespace DurabilityOverhaul.Behavior
             }
         }
 
-        private void UpdateRepairTextVariables(float costModifier = 1.0f, int ignotsInWarehouse = 0)
+        // Repair cost model: 1 iron unit = 1 RT. cost = (RT_needed - RT_in_warehouse) * iron_price * costModifier / RepairCostDivisor
+        private const int IronUnitsPerWeapon75To100 = 25;  // RT to repair one weapon from 75–100% to 100%
+        private const int IronUnitsPerWeapon50To75 = 50;   // RT for 50–75% → 100%
+        private const int IronUnitsPerWeapon0To50 = 100;   // RT for under-50% bucket to 100%
+        private const int RepairCostDivisor = 5;            // scales (RT * iron_price) to gold cost
+
+        private void UpdateRepairTextVariables(float costModifier = 1.0f, int totalRTInWarehouse = 0)
         {
-            int
-                _100count = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value == 100),
-                _75count = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value < 100 && kvp.Value >= 75),
-                _50count = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value < 75 && kvp.Value >= 50),
-                _0count = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value < 50);
-            MBTextManager.SetTextVariable("IRED100", _100count);
-            MBTextManager.SetTextVariable("IRED75", _75count);
-            MBTextManager.SetTextVariable("IRED50", _50count);
-            MBTextManager.SetTextVariable("IRED0", _0count);
-            int ignotCost = Settlement.CurrentSettlement.Town.GetItemPrice(MBObjectManager.Instance.GetObject<ItemObject>("iron"), Hero.MainHero.PartyBelongedTo);
-            int
-                _rp75 = MathF.Round(_75count * MathF.Max(25 - ignotsInWarehouse, 0) * ignotCost * costModifier / 5),
-                _rp50 = MathF.Round(_50count * MathF.Max(50 - ignotsInWarehouse, 0) * ignotCost * costModifier / 5),
-                _rp0 = MathF.Round(_0count * MathF.Max(100 - ignotsInWarehouse, 0) * ignotCost * costModifier / 5);
-            MBTextManager.SetTextVariable("IRED75_RPCOST", _rp75);
-            MBTextManager.SetTextVariable("IRED50_RPCOST", _rp50 + _rp75);
-            MBTextManager.SetTextVariable("IRED0_RPCOST", _rp0 + _rp50 + _rp75);
+            int count100 = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value == 100);
+            int count75 = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value < 100 && kvp.Value >= 75);
+            int count50 = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value < 75 && kvp.Value >= 50);
+            int count0 = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value < 50);
+
+            MBTextManager.SetTextVariable("IRED100", count100);
+            MBTextManager.SetTextVariable("IRED75", count75);
+            MBTextManager.SetTextVariable("IRED50", count50);
+            MBTextManager.SetTextVariable("IRED0", count0);
+
+            ItemObject? iron = MBObjectManager.Instance.GetObject<ItemObject>("iron");
+            int ironPrice = iron != null ? Settlement.CurrentSettlement.Town.GetItemPrice(iron, Hero.MainHero.PartyBelongedTo) : 0;
+
+            int rtFor75 = count75 * IronUnitsPerWeapon75To100;
+            int rtFor50 = rtFor75 + count50 * IronUnitsPerWeapon50To75;
+            int rtForAll = rtFor50 + count0 * IronUnitsPerWeapon0To50;
+
+            int rtToPay75 = MathF.Max(0, rtFor75 - totalRTInWarehouse);
+            int rtToPay50 = MathF.Max(0, rtFor50 - totalRTInWarehouse);
+            int rtToPayAll = MathF.Max(0, rtForAll - totalRTInWarehouse);
+
+            int cost75 = (int)MathF.Round(rtToPay75 * ironPrice * costModifier / RepairCostDivisor);
+            int cost50 = (int)MathF.Round(rtToPay50 * ironPrice * costModifier / RepairCostDivisor);
+            int costAll = (int)MathF.Round(rtToPayAll * ironPrice * costModifier / RepairCostDivisor);
+
+            MBTextManager.SetTextVariable("IRED75_RPCOST", cost75);
+            MBTextManager.SetTextVariable("IRED50_RPCOST", cost50);
+            MBTextManager.SetTextVariable("IRED0_RPCOST", costAll);
+        }
+
+        /// <summary>Gets RT needed and original (full) gold cost for an option. include75/50/0 = which buckets (1 = include).</summary>
+        private (int rtNeeded, int originalCostGold) GetRtNeededAndOriginalCost(int include75, int include50, int include0, float costModifier)
+        {
+            int count75 = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value < 100 && kvp.Value >= 75);
+            int count50 = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value < 75 && kvp.Value >= 50);
+            int count0 = _itemRosterElementDurabilityValues.Count(kvp => kvp.Value < 50);
+
+            int rtNeeded = include75 * (count75 * IronUnitsPerWeapon75To100)
+                + include50 * (count50 * IronUnitsPerWeapon50To75)
+                + include0 * (count0 * IronUnitsPerWeapon0To50);
+
+            ItemObject? iron = MBObjectManager.Instance.GetObject<ItemObject>("iron");
+            int ironPrice = iron != null ? Settlement.CurrentSettlement.Town.GetItemPrice(iron, Hero.MainHero.PartyBelongedTo) : 0;
+            int originalCostGold = (int)MathF.Round(rtNeeded * ironPrice * costModifier / RepairCostDivisor);
+            return (rtNeeded, originalCostGold);
+        }
+
+        /// <summary>Gold value of 1 RT so display and payment use the same valuation (cost and RT correlate).</summary>
+        private static float GetValuePerRT(int rtNeeded, int originalCostGold) =>
+            rtNeeded > 0 ? (float)originalCostGold / rtNeeded : 0f;
+
+        /// <summary>Applies repair all: consumes warehouse materials (low RT first). FinalCost = OriginalCost - (RT_consumed × valuePerRT).</summary>
+        private void ApplyRepairWithWarehouseAll(float costModifier, bool payToNotable)
+        {
+            var (rtNeeded, originalCostGold) = GetRtNeededAndOriginalCost(1, 1, 1, costModifier);
+            int rtConsumed = Helpers.ConsumeWarehouseMaterialsForRepair(Settlement.CurrentSettlement, rtNeeded, out _);
+            float valuePerRT = GetValuePerRT(rtNeeded, originalCostGold);
+            int finalCost = MathF.Max(0, (int)MathF.Round(originalCostGold - rtConsumed * valuePerRT));
+            if (payToNotable)
+                GiveGoldAction.ApplyBetweenCharacters(Hero.MainHero, Hero.OneToOneConversationHero, finalCost);
+            else
+                GiveGoldAction.ApplyForCharacterToSettlement(Hero.MainHero, Settlement.CurrentSettlement, finalCost);
+            ApplyRepairAll();
+        }
+
+        private void ApplyRepairWithWarehouse75(float costModifier, bool payToNotable)
+        {
+            var (rtNeeded, originalCostGold) = GetRtNeededAndOriginalCost(1, 0, 0, costModifier);
+            int rtConsumed = Helpers.ConsumeWarehouseMaterialsForRepair(Settlement.CurrentSettlement, rtNeeded, out _);
+            float valuePerRT = GetValuePerRT(rtNeeded, originalCostGold);
+            int finalCost = MathF.Max(0, (int)MathF.Round(originalCostGold - rtConsumed * valuePerRT));
+            if (payToNotable)
+                GiveGoldAction.ApplyBetweenCharacters(Hero.MainHero, Hero.OneToOneConversationHero, finalCost);
+            else
+                GiveGoldAction.ApplyForCharacterToSettlement(Hero.MainHero, Settlement.CurrentSettlement, finalCost);
+            ApplyRepairThreshold(75f);
+        }
+
+        private void ApplyRepairWithWarehouse50(float costModifier, bool payToNotable)
+        {
+            var (rtNeeded, originalCostGold) = GetRtNeededAndOriginalCost(1, 1, 0, costModifier);
+            int rtConsumed = Helpers.ConsumeWarehouseMaterialsForRepair(Settlement.CurrentSettlement, rtNeeded, out _);
+            float valuePerRT = GetValuePerRT(rtNeeded, originalCostGold);
+            int finalCost = MathF.Max(0, (int)MathF.Round(originalCostGold - rtConsumed * valuePerRT));
+            if (payToNotable)
+                GiveGoldAction.ApplyBetweenCharacters(Hero.MainHero, Hero.OneToOneConversationHero, finalCost);
+            else
+                GiveGoldAction.ApplyForCharacterToSettlement(Hero.MainHero, Settlement.CurrentSettlement, finalCost);
+            ApplyRepairThreshold(50f);
         }
 
         private void ReduceDurability(float dt)
@@ -608,8 +691,6 @@ namespace DurabilityOverhaul.Behavior
                 var ire = new ItemRosterElement(ito, amount);
                 _itemRosterElementDurabilityValues.Add((DurabilityKey)ire, durabilityValue);
             }
-            InformationManager.DisplayMessage(new InformationMessage($"Loaded directory with {dataToSave.Count} lines"));
-            InformationManager.DisplayMessage(new InformationMessage($"Sanity check: dataToSave.Count({dataToSave.Count}) == _itemRosterElementDurabilityValues.Count({_itemRosterElementDurabilityValues.Count}) --> {dataToSave.Count == _itemRosterElementDurabilityValues.Count}"));
         }
 
         private List<string> GatherData()
@@ -623,8 +704,6 @@ namespace DurabilityOverhaul.Behavior
                     durabilityValue = ired.Value.ToString();
                 result.Add($"{id}:{amount}:{durabilityValue}");
             }
-            InformationManager.DisplayMessage(new InformationMessage($"Saved directory with {result.Count} lines"));
-            InformationManager.DisplayMessage(new InformationMessage($"Sanity check: result.Count({result.Count}) == _itemRosterElementDurabilityValues.Count({_itemRosterElementDurabilityValues.Count}) --> {result.Count == _itemRosterElementDurabilityValues.Count}"));
             return result;
         }
     }
