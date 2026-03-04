@@ -1,4 +1,5 @@
 using DurabilityOverhaul.Behavior;
+using DurabilityOverhaul.MCM;
 using HarmonyLib;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
@@ -13,10 +14,8 @@ namespace DurabilityOverhaul.Patches
     [HarmonyPatch(typeof(Mission), "RegisterBlow")]
     internal static class Mission_ApplyDurabilityReductionPatch
     {
-        /// <summary>Damage multiplier at 0% durability (min-point). e.g. 0.5 = 50% damage.</summary>
-        private static readonly float MinimumDamageMultiplier = 0.50f;
-        /// <summary>Damage multiplier at 100% durability. e.g. 1.0 = full damage. Slope of the linear curve is (this - MinimumDamageMultiplier).</summary>
-        private static readonly float MaximumDamageMultiplier = 1.00f;
+        private static float MinDamageMultiplier => DurabilityOverhaulSettings.Instance?.MinDamageAtZeroDurability ?? 0.50f;
+        private static float MaxDamageMultiplier => DurabilityOverhaulSettings.Instance?.MaxDamageAt100Durability ?? 1.00f;
 
         private static bool TryGetWeaponDurability(in MissionWeapon attackerWeapon, out float durability)
         {
@@ -40,8 +39,10 @@ namespace DurabilityOverhaul.Patches
         {
             if (rawDamage <= 0) return rawDamage;
             float durabilityNorm = MathF.Clamp(durability, 0f, 100f) / 100f;
-            float slope = MaximumDamageMultiplier - MinimumDamageMultiplier;
-            float mult = MinimumDamageMultiplier + slope * durabilityNorm;
+            float minMult = MinDamageMultiplier;
+            float maxMult = MaxDamageMultiplier;
+            float slope = maxMult - minMult;
+            float mult = minMult + slope * durabilityNorm;
             int scaled = (int)MathF.Round(rawDamage * mult);
             return scaled < 0 ? 0 : scaled;
         }
@@ -57,16 +58,20 @@ namespace DurabilityOverhaul.Patches
             int origDamage = b.InflictedDamage;
             if (!TryGetWeaponDurability(attackerWeapon, out float weaponDurability))
             {
-                InformationManager.DisplayMessage(new InformationMessage("No durability found to weapon!"));
+                if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true)
+                    InformationManager.DisplayMessage(new InformationMessage("No durability found to weapon!"));
                 return;
             }
 
             b.InflictedDamage = ApplyWeaponDurabilityDamageScaling(b.InflictedDamage, weaponDurability);
 
-            if (b.InflictedDamage < origDamage)
-                InformationManager.DisplayMessage(new InformationMessage($"Damage reduced from {origDamage} to {b.InflictedDamage}, {((float)b.InflictedDamage / origDamage * 100):0}%"));
-            else if (origDamage > 0)
-                InformationManager.DisplayMessage(new InformationMessage("Durability is at 100%! No damage reduction."));
+            if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true)
+            {
+                if (b.InflictedDamage < origDamage)
+                    InformationManager.DisplayMessage(new InformationMessage($"Damage reduced from {origDamage} to {b.InflictedDamage}, {((float)b.InflictedDamage / origDamage * 100):0}%"));
+                else if (origDamage > 0)
+                    InformationManager.DisplayMessage(new InformationMessage("Durability is at 100%! No damage reduction."));
+            }
         }
     }
 }

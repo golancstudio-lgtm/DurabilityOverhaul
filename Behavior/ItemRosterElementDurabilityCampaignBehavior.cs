@@ -23,6 +23,7 @@ using System.Linq;
 using TaleWorlds.Localization.TextProcessor;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements.Workshops;
+using DurabilityOverhaul.MCM;
 using MathF = TaleWorlds.Library.MathF;
 
 namespace DurabilityOverhaul.Behavior
@@ -31,9 +32,7 @@ namespace DurabilityOverhaul.Behavior
     {
         private Dictionary<DurabilityKey, float> _itemRosterElementDurabilityValues = new Dictionary<DurabilityKey, float>();
 
-        private float durabilityDecayCooldown = 2, durabilityDecayMaxValue = 10, timeFromLastDecay = 0;
-
-        private readonly float noteableRelationThreshold = -5;
+        private float timeFromLastDecay = 0;
 
         public ItemRosterElementDurabilityCampaignBehavior()
         {
@@ -44,7 +43,13 @@ namespace DurabilityOverhaul.Behavior
         
         public void SetDurability(DurabilityKey item, float newValue) => _itemRosterElementDurabilityValues[item] = TaleWorlds.Library.MathF.Clamp(newValue, 0, 100);
 
-        public void RegisterDurability(DurabilityKey item) => RegisterDurability(item, MBRandom.RandomFloatRanged(0, 100));
+        public void RegisterDurability(DurabilityKey item)
+        {
+            float value = DurabilityOverhaulSettings.Instance?.NewWeaponsStartAtFullDurability == true
+                ? 100f
+                : MBRandom.RandomFloatRanged(0, 100);
+            RegisterDurability(item, value);
+        }
         
         public void RegisterDurability(DurabilityKey item, float value)
         {
@@ -103,7 +108,7 @@ namespace DurabilityOverhaul.Behavior
                         var ire = new ItemRosterElement(ee, i);
                         if (!keys.Contains((DurabilityKey)ire))
                         {
-                            float durability = MBRandom.RandomFloatRanged(0, 100);
+                            float durability = DurabilityOverhaulSettings.Instance?.NewWeaponsStartAtFullDurability == true ? 100f : MBRandom.RandomFloatRanged(0, 100);
                             keys.Add((DurabilityKey)ire);
                             values.Add(durability);
                             _itemRosterElementDurabilityValues.Add((DurabilityKey)ire, durability);
@@ -223,7 +228,7 @@ namespace DurabilityOverhaul.Behavior
                         ValidateDurabilityInPlayerInventory(ee);
                     }
                     ValidateDurabilityOnlyInInventory();
-                    UpdateRepairTextVariables(0.5f, Helpers.GetTotalRTInWarehouse(Settlement.CurrentSettlement));
+                    UpdateRepairTextVariables(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierOwnWorkshop ?? 0.5f, Helpers.GetTotalRTInWarehouse(Settlement.CurrentSettlement));
                 }),
                 priority: 100,
                 clickableConditionDelegate: null
@@ -286,7 +291,7 @@ namespace DurabilityOverhaul.Behavior
                 outputToken: "durability_shopworker_repair_paid",
                 text: "Yes! Repair all my weapons. {IRED0_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
-                consequenceDelegate: () => ApplyRepairWithWarehouseAll(0.5f, payToNotable: false),
+                consequenceDelegate: () => ApplyRepairWithWarehouseAll(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierOwnWorkshop ?? 0.5f, payToNotable: false),
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair0OnClickableCondition),
                 persuasionOptionDelegate: null
@@ -297,7 +302,7 @@ namespace DurabilityOverhaul.Behavior
                 outputToken: "durability_shopworker_repair_paid",
                 text: "Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
-                consequenceDelegate: () => ApplyRepairWithWarehouse50(0.5f, payToNotable: false),
+                consequenceDelegate: () => ApplyRepairWithWarehouse50(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierOwnWorkshop ?? 0.5f, payToNotable: false),
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair50OnClickableCondition),
                 persuasionOptionDelegate: null
@@ -308,7 +313,7 @@ namespace DurabilityOverhaul.Behavior
                 outputToken: "durability_shopworker_repair_paid",
                 text: "Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
-                consequenceDelegate: () => ApplyRepairWithWarehouse75(0.5f, payToNotable: false),
+                consequenceDelegate: () => ApplyRepairWithWarehouse75(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierOwnWorkshop ?? 0.5f, payToNotable: false),
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair75OnClickableCondition),
                 persuasionOptionDelegate: null
@@ -374,7 +379,7 @@ namespace DurabilityOverhaul.Behavior
                         ValidateDurabilityInPlayerInventory(ee);
                     }
                     ValidateDurabilityOnlyInInventory();
-                    UpdateRepairTextVariables(1.0f, Helpers.GetTotalRTInWarehouse(Settlement.CurrentSettlement));
+                    UpdateRepairTextVariables(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierPayNotable ?? 1f, Helpers.GetTotalRTInWarehouse(Settlement.CurrentSettlement));
                 },
                 priority: 100,
                 clickableConditionDelegate: null
@@ -405,7 +410,7 @@ namespace DurabilityOverhaul.Behavior
                 outputToken: "durability_notable_get_paid",
                 text: "Yes! Repair all my weapons please. {IRED0_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
-                consequenceDelegate: () => ApplyRepairWithWarehouseAll(1.0f, payToNotable: true),
+                consequenceDelegate: () => ApplyRepairWithWarehouseAll(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierPayNotable ?? 1f, payToNotable: true),
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair0OnClickableCondition),
                 persuasionOptionDelegate: null
@@ -416,7 +421,7 @@ namespace DurabilityOverhaul.Behavior
                 outputToken: "durability_notable_get_paid",
                 text: "Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
-                consequenceDelegate: () => ApplyRepairWithWarehouse50(1.0f, payToNotable: true),
+                consequenceDelegate: () => ApplyRepairWithWarehouse50(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierPayNotable ?? 1f, payToNotable: true),
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair50OnClickableCondition),
                 persuasionOptionDelegate: null
@@ -427,7 +432,7 @@ namespace DurabilityOverhaul.Behavior
                 outputToken: "durability_notable_get_paid",
                 text: "Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
-                consequenceDelegate: () => ApplyRepairWithWarehouse75(1.0f, payToNotable: true),
+                consequenceDelegate: () => ApplyRepairWithWarehouse75(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierPayNotable ?? 1f, payToNotable: true),
                 priority: 100,
                 clickableConditionDelegate: new OnClickableConditionDelegate(Repair75OnClickableCondition),
                 persuasionOptionDelegate: null
@@ -516,7 +521,8 @@ namespace DurabilityOverhaul.Behavior
                 explanation = new TextObject("There is nothing to repair in this option.");
                 return false;
             }
-            if (Hero.OneToOneConversationHero != null && Hero.OneToOneConversationHero.IsNotable && Hero.OneToOneConversationHero.GetRelationWithPlayer() < noteableRelationThreshold)
+            int relThreshold = DurabilityOverhaulSettings.Instance?.RelationThresholdForRepair ?? 0;
+            if (Hero.OneToOneConversationHero != null && Hero.OneToOneConversationHero.IsNotable && Hero.OneToOneConversationHero.GetRelationWithPlayer() < relThreshold)
             {
                 explanation = new TextObject("Improve your relation to repair your weapons at this notable.");
                 return false;
@@ -547,10 +553,10 @@ namespace DurabilityOverhaul.Behavior
         }
 
         // Repair cost model: 1 iron unit = 1 RT. cost = (RT_needed - RT_in_warehouse) * iron_price * costModifier / RepairCostDivisor
-        private const int IronUnitsPerWeapon75To100 = 25;  // RT to repair one weapon from 75–100% to 100%
-        private const int IronUnitsPerWeapon50To75 = 50;   // RT for 50–75% → 100%
-        private const int IronUnitsPerWeapon0To50 = 100;   // RT for under-50% bucket to 100%
-        private const int RepairCostDivisor = 5;            // scales (RT * iron_price) to gold cost
+        private int IronUnitsPerWeapon75To100 => DurabilityOverhaulSettings.Instance?.RtPerWeapon75To100 ?? 25;
+        private int IronUnitsPerWeapon50To75 => DurabilityOverhaulSettings.Instance?.RtPerWeapon50To75 ?? 50;
+        private int IronUnitsPerWeapon0To50 => DurabilityOverhaulSettings.Instance?.RtPerWeapon0To50 ?? 100;
+        private int RepairCostDivisor => DurabilityOverhaulSettings.Instance?.RepairCostDivisor ?? 5;
 
         private void UpdateRepairTextVariables(float costModifier = 1.0f, int totalRTInWarehouse = 0)
         {
@@ -647,16 +653,16 @@ namespace DurabilityOverhaul.Behavior
 
         private void ReduceDurability(float dt)
         {
+            var s = DurabilityOverhaulSettings.Instance;
+            if (s == null || !s.EnableDurabilityDecay) return;
+
+            float cooldown = s.DecayCooldownHours;
+            float maxDecay = s.DecayAmountPerTickMax;
             timeFromLastDecay += dt;
-            if (timeFromLastDecay >= durabilityDecayCooldown)
+            if (timeFromLastDecay >= cooldown)
             {
-                int count = 0;
                 foreach (var key in _itemRosterElementDurabilityValues.Keys.ToList())
-                {
-                    SetDurability(key, GetDurability(key) - MBRandom.RandomFloatRanged(0, durabilityDecayMaxValue));
-                    count ++;
-                }
-                //InformationManager.DisplayMessage(new InformationMessage($"Reduced durability of {count} items by {durabilityDecayValue}"));
+                    SetDurability(key, GetDurability(key) - MBRandom.RandomFloatRanged(0, maxDecay));
                 timeFromLastDecay = 0;
             }
         }

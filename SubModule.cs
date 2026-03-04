@@ -1,9 +1,10 @@
 using Bannerlord.UIExtenderEx;
 using DurabilityOverhaul.Behavior;
+using DurabilityOverhaul.MCM;
 using HarmonyLib;
+using MCM.Abstractions;
 using Helpers;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
@@ -14,16 +15,34 @@ using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.TwoDimension;
+using MCM.Internal.Extensions;
+using BUTR.DependencyInjection;
 
 
 namespace DurabilityOverhaul
 {
     public class SubModule : MBSubModuleBase
     {
+        protected override void OnBeforeInitialModuleScreenSetAsRoot()
+        {
+            base.OnBeforeInitialModuleScreenSetAsRoot();
+
+            DurabilityOverhaulSettings.Instance.RegisterSettings();
+        }
+
+        protected override void OnSubModuleUnloaded()
+        {
+            base.OnSubModuleUnloaded();
+
+            DurabilityOverhaulSettings.Instance.Dispose();
+        }
+
         protected override void OnSubModuleLoad()
         {
             base.OnSubModuleLoad();
             new Harmony("com.golan.durabilityoverhaul").PatchAll();
+
+
 
             var uiExtender = new UIExtender("DurabilityOverhaul");
             uiExtender.Register(typeof(SubModule).Assembly);
