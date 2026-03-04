@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  TRANSLATION TEMPLATE - Durability Overhaul
+  
+  To create a new language translation:
+  1. Copy this entire "Template" folder.
+  2. Rename the copied folder to your language code (e.g. FR, JP, RU, CNs, CNt).
+  3. Rename std_module_strings_xml_TEMPLATE.xml to std_module_strings_xml_<suffix>.xml
+     Examples: std_module_strings_xml_fre-FR.xml (French), std_module_strings_xml_jpn.xml (Japanese),
+               std_module_strings_xml_rus.xml (Russian), std_module_strings_xml-zho-CN.xml (Simplified Chinese).
+  4. In the renamed strings XML: change <tag language="YourLanguage" /> to your language display name
+     (e.g. language="Français", language="日本語", language="Русский"). Translate all text="..." values.
+  5. In this file (language_data.xml), replace the placeholder values below:
+     - id and name: same as the tag language value (e.g. "Français", "日本語")
+     - subtitle_extension: locale code (e.g. fr, jpn, ru)
+     - supported_iso: comma-separated locale codes (see Native's DE/JP etc. for examples)
+     - text_processor: for most languages use EnglishTextProcessor; for German use GermanTextProcessor;
+       check Native's Modules\Native\ModuleData\Languages\<YourLang>\language_data.xml for your language.
+     - xml_path: <YourFolder>/std_module_strings_xml_<your-suffix>.xml (must match step 3)
+  6. Save as UTF-8. Test in-game by selecting your language in Options.
+-->
+<LanguageData id="YourLanguage" name="YourLanguage" subtitle_extension="xx" supported_iso="xx" text_processor="TaleWorlds.Localization.TextProcessor.LanguageProcessors.EnglishTextProcessor" under_development="false">
+  <LanguageFile xml_path="Template/std_module_strings_xml_TEMPLATE.xml" />
+</LanguageData>

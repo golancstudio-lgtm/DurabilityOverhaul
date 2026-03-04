@@ -1,29 +1,30 @@
+using DurabilityOverhaul.MCM;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.CampaignSystem.Settlements.Workshops;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Inventory;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
+using TaleWorlds.LinQuick;
 using TaleWorlds.Localization;
+using TaleWorlds.Localization.TextProcessor;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ObjectSystem;
 using TaleWorlds.SaveSystem;
 using static TaleWorlds.CampaignSystem.Conversation.ConversationSentence;
-using System.Linq;
-using TaleWorlds.Localization.TextProcessor;
-using TaleWorlds.CampaignSystem.Actions;
-using TaleWorlds.CampaignSystem.Settlements.Workshops;
-using DurabilityOverhaul.MCM;
 using MathF = TaleWorlds.Library.MathF;
 
 namespace DurabilityOverhaul.Behavior
@@ -80,7 +81,7 @@ namespace DurabilityOverhaul.Behavior
                 var x = (Traverse.Create(obj).Field(comparedItem ? "_comparedItem" : "_targetItem").GetValue() as ItemVM)?.ItemRosterElement;
                 if (!x.HasValue) return false;
                 var ire = x.Value;
-                return ire.EquipmentElement.Item.HasWeaponComponent && imvm.TargetItemProperties.Any(x => x.DefinitionLabel.ToLower().Contains("damage"));
+                return ire.EquipmentElement.Item.HasWeaponComponent && imvm.TargetItemProperties.Any(x => x.DefinitionLabel.ToLower().Contains(new TextObject("{=s31DnnAf}Damage").ToString().ToLower()));
             }
             else if (obj is ItemRosterElement ire) return ire.EquipmentElement.Item.HasWeaponComponent;
             else return false;
@@ -179,7 +180,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_shopworker_question",
                 inputToken: "player_ask_questions2",
                 outputToken: "shopkeeper_answer_repair",
-                text: "Can I repair my weapons here?",
+                text: "{=GZxZAoCZbAdN}Can I repair my weapons here?",
                 conditionDelegate: new OnConditionDelegate(() =>
                 {
                     var w = Helpers.FindCurrentWorkshop();
@@ -195,7 +196,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_shopworker_answer_talk_to_owner",
                 inputToken: "shopkeeper_answer_repair",
                 outputToken: "start_2",
-                text: "This workshop belongs to {OWNER.LINK}. You need to talk to {?OWNER.GENDER}her{?}him{\\?}.",
+                text: "{=JKGAhgeQfG64}This workshop belongs to {OWNER.LINK}. You need to talk to {?OWNER.GENDER}her{?}him{\\?}.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -206,7 +207,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_shopworker_repair_start",
                 inputToken: "player_options",
                 outputToken: "shopkeeper_durability_start",
-                text: "I want to repair my weapons.",
+                text: "{=JaHEPGbBZWkE}I want to repair my weapons.",
                 conditionDelegate: new OnConditionDelegate(() => Helpers.FindCurrentWorkshop(false)?.WorkshopType.StringId == "smithy"),
                 consequenceDelegate: null,
                 priority: 100,
@@ -214,10 +215,10 @@ namespace DurabilityOverhaul.Behavior
                 persuasionOptionDelegate: null
             );
             starter.AddDialogLine(
-                id: "durability_shopworker1",
+                id: "durability_shopworker_walk_through",
                 inputToken: "shopkeeper_durability_start",
                 outputToken: "player_durability_yes_no1",
-                text: "Sure, boss. Do you want me to walk you through the process?",
+                text: "{=2Hp3fLfpqCPJ}Sure, boss. Do you want me to walk you through the process?",
                 conditionDelegate: null,
                 consequenceDelegate: new OnConsequenceDelegate(() =>
                 {
@@ -234,10 +235,10 @@ namespace DurabilityOverhaul.Behavior
                 clickableConditionDelegate: null
             );
             starter.AddPlayerLine(
-                id: "durability_player_owner1",
+                id: "durability_player_yes",
                 inputToken: "player_durability_yes_no1",
                 outputToken: "shopkeeper_durability_positive1",
-                text: "Yes.",
+                text: "{=5PbuWpYE8zp3}Yes.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -245,20 +246,20 @@ namespace DurabilityOverhaul.Behavior
                 persuasionOptionDelegate: null
             );
             starter.AddDialogLine(
-                id: "durability_shopworker1",
+                id: "durability_shopworker_blades_cost",
                 inputToken: "shopkeeper_durability_positive1",
                 outputToken: "shopkeeper_durability_repair1",
-                text: "First I take a look at all of your blades and then I will tell you how much it will cost to repair them.\nIf you put raw materials in the storehouse, I can use them instead of buying at the market, so the cost to repair will be much lower.",
+                text: "{=rOWOiV48mg8d}First I take a look at all of your blades and then I will tell you how much it will cost to repair them.\nIf you put raw materials in the storehouse, I can use them instead of buying at the market, so the cost to repair will be much lower.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
                 clickableConditionDelegate: null
             );
             starter.AddPlayerLine(
-                id: "durability_player_owner1",
+                id: "durability_player_no",
                 inputToken: "player_durability_yes_no1",
                 outputToken: "shopkeeper_durability_repair1",
-                text: "No.",
+                text: "{=OVly5DIIY0xq}No.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -266,10 +267,10 @@ namespace DurabilityOverhaul.Behavior
                 persuasionOptionDelegate: null
             );
             starter.AddDialogLine(
-                id: "durability_shopworker1",
+                id: "durability_shopworker_weapons_state",
                 inputToken: "shopkeeper_durability_repair1",
                 outputToken: "shopkeeper_durability_repair2",
-                text: "After some observations, here is the state of your weapons:\n{IRED100} of your blades have 100% durability.\n{IRED75} of your blades have over 75% durability.\n{IRED50} of your blades have over 50% durability.\n{IRED0} of your blades have less than 50% durability.",
+                text: "{=grmDnalYBnNR}After some observations, here is the state of your weapons:\n{IRED100} of your blades have 100% durability.\n{IRED75} of your blades have over 75% durability.\n{IRED50} of your blades have over 50% durability.\n{IRED0} of your blades have less than 50% durability.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -279,7 +280,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_shopworker2",
                 inputToken: "shopkeeper_durability_repair2",
                 outputToken: "durability_owner_repair_options",
-                text: "Repairing all your weapons will cost you {IRED0_RPCOST} {GOLD_ICON}. What do you say, boss?",
+                text: "{=u0l4PKAUQTi6}Repairing all your weapons will cost you {IRED0_RPCOST} {GOLD_ICON}. What do you say, boss?",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -289,7 +290,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_owner_repair_all",
                 inputToken: "durability_owner_repair_options",
                 outputToken: "durability_shopworker_repair_paid",
-                text: "Yes! Repair all my weapons. {IRED0_RPCOST} {GOLD_ICON}",
+                text: "{=KxdzZ1zGNJlO}Yes! Repair all my weapons. {IRED0_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
                 consequenceDelegate: () => ApplyRepairWithWarehouseAll(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierOwnWorkshop ?? 0.5f, payToNotable: false),
                 priority: 100,
@@ -300,7 +301,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_owner_repair_weapons_50",
                 inputToken: "durability_owner_repair_options",
                 outputToken: "durability_shopworker_repair_paid",
-                text: "Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}",
+                text: "{=rhEuXasiYCiU}Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
                 consequenceDelegate: () => ApplyRepairWithWarehouse50(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierOwnWorkshop ?? 0.5f, payToNotable: false),
                 priority: 100,
@@ -311,7 +312,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_owner_repair_weapons_75",
                 inputToken: "durability_owner_repair_options",
                 outputToken: "durability_shopworker_repair_paid",
-                text: "Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}",
+                text: "{=CwavJXOGKC5f}Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
                 consequenceDelegate: () => ApplyRepairWithWarehouse75(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierOwnWorkshop ?? 0.5f, payToNotable: false),
                 priority: 100,
@@ -322,7 +323,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_owner_refuse_repair",
                 inputToken: "durability_owner_repair_options",
                 outputToken: "durability_shopworker_repair_doesnt_get_paid",
-                text: "No.",
+                text: "{=sK1TMTj2p6C5}No.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -333,7 +334,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_shopworker_payment_positive",
                 inputToken: "durability_shopworker_repair_paid",
                 outputToken: "shopkeeper_start",
-                text: "There you go, boss. Good as new!.",
+                text: "{=ujTq11aTy4k5}There you go, boss. Good as new!.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -343,7 +344,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_shopworker_payment_negative",
                 inputToken: "durability_shopworker_repair_doesnt_get_paid",
                 outputToken: "shopkeeper_start",
-                text: "As you wish, boss.",
+                text: "{=zujL6svtcDKj}As you wish, boss.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -357,7 +358,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_ask_to_repair_weapons",
                 inputToken: "hero_main_options",
                 outputToken: "durability_notable_repair_weapons_a",
-                text: "I am afraid my blades have worn off from all the fighting. Any chance you can sharpen them for me?",
+                text: "{=A6ZUMXQgIIMv}I am afraid my blades have worn off from all the fighting. Any chance you can sharpen them for me?",
                 conditionDelegate: new OnConditionDelegate(() => Hero.OneToOneConversationHero.OwnedWorkshops.Any(w => w.WorkshopType.StringId == "smithy")),
                 consequenceDelegate: null,
                 priority: 100,
@@ -368,7 +369,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_notable_examine_weapons",
                 inputToken: "durability_notable_repair_weapons_a",
                 outputToken: "durability_notable_repair_weapons_b",
-                text: "Yes of course! Come into my humble smithy and let me have a look at your weapons...",
+                text: "{=zW9Iw6deFZpP}Yes of course! Come into my humble smithy and let me have a look at your weapons...",
                 conditionDelegate: null,
                 consequenceDelegate: () =>
                 {
@@ -388,7 +389,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_notable_presents_repair_costs",
                 inputToken: "durability_notable_repair_weapons_b",
                 outputToken: "durability_notable_repair_weapons_c",
-                text: "After some observations, here is the state of your weapons:\n{IRED100} of your blades have 100% durability.\n{IRED75} of your blades have over 75% durability.\n{IRED50} of your blades have over 50% durability.\n{IRED0} of your blades have less than 50% durability.",
+                text: "{=GoJftO2itI0Y}After some observations, here is the state of your weapons:\n{IRED100} of your blades have 100% durability.\n{IRED75} of your blades have over 75% durability.\n{IRED50} of your blades have over 50% durability.\n{IRED0} of your blades have less than 50% durability.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -398,7 +399,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_notable_ask_payment",
                 inputToken: "durability_notable_repair_weapons_c",
                 outputToken: "durability_hero_repair_options",
-                text: "Repairing all your weapons will cost you {IRED0_RPCOST} {GOLD_ICON}. Are you willing to pay?",
+                text: "{=hVzabvipht5G}Repairing all your weapons will cost you {IRED0_RPCOST} {GOLD_ICON}. Are you willing to pay?",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -408,7 +409,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_ask_to_repair_weapons_all",
                 inputToken: "durability_hero_repair_options",
                 outputToken: "durability_notable_get_paid",
-                text: "Yes! Repair all my weapons please. {IRED0_RPCOST} {GOLD_ICON}",
+                text: "{=b5gRrUsG8b9O}Yes! Repair all my weapons please. {IRED0_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
                 consequenceDelegate: () => ApplyRepairWithWarehouseAll(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierPayNotable ?? 1f, payToNotable: true),
                 priority: 100,
@@ -419,7 +420,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_ask_to_repair_weapons_50",
                 inputToken: "durability_hero_repair_options",
                 outputToken: "durability_notable_get_paid",
-                text: "Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}",
+                text: "{=3YMVoaXjPU4q}Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
                 consequenceDelegate: () => ApplyRepairWithWarehouse50(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierPayNotable ?? 1f, payToNotable: true),
                 priority: 100,
@@ -430,7 +431,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_ask_to_repair_weapons_75",
                 inputToken: "durability_hero_repair_options",
                 outputToken: "durability_notable_get_paid",
-                text: "Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}",
+                text: "{=VjJQ9YgcMFDM}Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
                 consequenceDelegate: () => ApplyRepairWithWarehouse75(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierPayNotable ?? 1f, payToNotable: true),
                 priority: 100,
@@ -441,7 +442,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_refuse_repair",
                 inputToken: "durability_hero_repair_options",
                 outputToken: "durability_notable_doesnt_get_paid",
-                text: "No.",
+                text: "{=CCyZdPfzeZhp}No.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -452,7 +453,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_notable_payment_positive",
                 inputToken: "durability_notable_get_paid",
                 outputToken: "hero_main_options",
-                text: "Good as new! Nice doing business with you.",
+                text: "{=UdWKYQJb62M2}Good as new! Nice doing business with you.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -462,7 +463,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_notable_payment_negative",
                 inputToken: "durability_notable_doesnt_get_paid",
                 outputToken: "hero_main_options",
-                text: "As you wish. Let me know if you change your mind.",
+                text: "{=3TV4rQ6jE69Y}As you wish. Let me know if you change your mind.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -518,18 +519,18 @@ namespace DurabilityOverhaul.Behavior
         {
             if (rtNeeded <= 0)
             {
-                explanation = new TextObject("There is nothing to repair in this option.");
+                explanation = new TextObject("{=ANXbS3GxkPxn}There is nothing to repair in this option.");
                 return false;
             }
             int relThreshold = DurabilityOverhaulSettings.Instance?.RelationThresholdForRepair ?? 0;
             if (Hero.OneToOneConversationHero != null && Hero.OneToOneConversationHero.IsNotable && Hero.OneToOneConversationHero.GetRelationWithPlayer() < relThreshold)
             {
-                explanation = new TextObject("Improve your relation to repair your weapons at this notable.");
+                explanation = new TextObject("{=r2nEr57r0zvJ}Improve your relation to repair your weapons at this notable.");
                 return false;
             }
             if (Hero.MainHero.Gold < cost)
             {
-                explanation = new TextObject("You don't have enough money to repair all of your weapons.");
+                explanation = new TextObject("{=S2tB6vfJ6NoF}You don't have enough money to repair all of your weapons.");
                 return false;
             }
             else
@@ -542,7 +543,7 @@ namespace DurabilityOverhaul.Behavior
         {
             if (Hero.MainHero.MapFaction.IsAtWarWith(Settlement.CurrentSettlement.MapFaction))
             {
-                explanation = new TextObject("You cannot repair your weapons in an enemy town.");
+                explanation = new TextObject("{=jRmIeYRpLR3g}You cannot repair your weapons in an enemy town.");
                 return false;
             }
             else

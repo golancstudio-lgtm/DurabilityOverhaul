@@ -3,6 +3,7 @@ using DurabilityOverhaul.MCM;
 using HarmonyLib;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
+using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 
 namespace DurabilityOverhaul.Patches
@@ -59,7 +60,7 @@ namespace DurabilityOverhaul.Patches
             if (!TryGetWeaponDurability(attackerWeapon, out float weaponDurability))
             {
                 if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true)
-                    InformationManager.DisplayMessage(new InformationMessage("No durability found to weapon!"));
+                    InformationManager.DisplayMessage(new InformationMessage(new TextObject("{=rMfpMGWtsO9Y}No durability found to weapon!").ToString()));
                 return;
             }
 
@@ -68,9 +69,15 @@ namespace DurabilityOverhaul.Patches
             if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true)
             {
                 if (b.InflictedDamage < origDamage)
-                    InformationManager.DisplayMessage(new InformationMessage($"Damage reduced from {origDamage} to {b.InflictedDamage}, {((float)b.InflictedDamage / origDamage * 100):0}%"));
+                {
+                    var msg = new TextObject("{=BPDUm5jzsGGC}Damage reduced from {ORIG_DAMAGE} to {NEW_DAMAGE}, {PERCENT}%");
+                    msg.SetTextVariable("ORIG_DAMAGE", origDamage);
+                    msg.SetTextVariable("NEW_DAMAGE", b.InflictedDamage);
+                    msg.SetTextVariable("PERCENT", (int)((float)b.InflictedDamage / origDamage * 100));
+                    InformationManager.DisplayMessage(new InformationMessage(msg.ToString()));
+                }
                 else if (origDamage > 0)
-                    InformationManager.DisplayMessage(new InformationMessage("Durability is at 100%! No damage reduction."));
+                    InformationManager.DisplayMessage(new InformationMessage(new TextObject("{=9AAUXNoKemSy}Durability is at 100%! No damage reduction.").ToString()));
             }
         }
     }

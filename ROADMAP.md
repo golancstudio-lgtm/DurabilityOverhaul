@@ -68,7 +68,18 @@ This document summarizes **what is already implemented** in the mod, **community
   Iron and ingots (e.g. `iron`, `ironIngot1`–`ironIngot6`) are recognized; RT per unit is derived from item value. Warehouse roster is read via `WorkshopsCampaignBehavior.GetWarehouseRoster`.
 
 - **Dependencies**  
-  Harmony, UIExtenderEx; module depends on Native, SandBoxCore, Sandbox, StoryMode, CustomBattle.
+  Harmony, UIExtenderEx, MCM (Mod Configuration Menu) v5; module depends on Native, SandBoxCore, Sandbox, StoryMode, CustomBattle.
+
+### 1.6 Configuration (MCM)
+
+- **Mod Configuration Menu**  
+  Global settings via MCM v5 Fluent Builder (`DurabilityOverhaulSettings`). Options include:
+  - **General:** Show debug messages (combat durability messages on/off).
+  - **Gameplay:** Relation threshold for repair, repair cost divisor, cost multipliers (own workshop vs. paying notable), RT per weapon bucket (75→100%, 50→75%, &lt;50%).
+  - **Decay:** Enable/disable durability decay, decay cooldown (hours), max decay amount per tick.
+  - **Combat:** Min damage at 0% durability, max damage at 100% durability.
+  - **New weapons:** Toggle for new weapons starting at full durability.  
+  Settings are read from `DurabilityOverhaulSettings.Instance`; no restart required for most options.
 
 ---
 
@@ -83,7 +94,7 @@ Summary of posts and your responses:
 | **Vonbalt** | 02 Mar 2026 | Asks if you plan to **expand to armors** in the future. | *"Yes, my original idea was to include armors and shields. I will surely add it in the future!"* |
 | **MountBladeKnightYu** | 03 Mar 2026 | Positive comment (Chinese), looking forward to translation. | — |
 
-**Takeaways for roadmap:** RBM integration (committed), armor + shield durability (committed), and **clearer in-game guidance** so players can discover repair (notables, own smithy, workshop type) without reading the forum.
+**Takeaways for roadmap:** RBM integration (committed), armor + shield durability (committed), **clearer in-game guidance** so players can discover repair (notables, own smithy, workshop type), and **repair at blacksmith** (request from posts: add repair option when visiting a blacksmith, e.g. town forge).
 
 ---
 
@@ -100,8 +111,7 @@ Summary of posts and your responses:
 
 | Item | Description |
 |------|-------------|
-| **Remove combat debug messages** | `Mission_ApplyDurabilityReductionPatch` currently shows an `InformationMessage` on every blow (“No durability found”, “Damage reduced from X to Y”, “Durability is at 100%!”). Remove or gate behind a debug option so normal play is not spammed. |
-| **Optional MCM / config** | Consider a simple config (or ModLib/MCM) for: decay rate/cooldown, min damage at 0% durability, repair cost divisor, relation threshold, and toggles for debug messages. |
+| **Remove combat debug messages** | `Mission_ApplyDurabilityReductionPatch` currently shows an `InformationMessage` on every blow (“No durability found”, “Damage reduced from X to Y”, “Durability is at 100%!”). MCM adds "Show debug messages" to turn them off; consider making messages off by default so MCM is optional. |
 | **Shields (v1)** | Currently only weapons have durability; armor and shields are planned in §3.0. For v1, document "weapons only" in description or keep shield logic consistent. |
 
 ### 3.2 Content and balance
@@ -121,6 +131,7 @@ Summary of posts and your responses:
 | **Notifications** | Optional message when a weapon drops below a threshold (e.g. 25% or 50%) so the player is reminded to repair. |
 | **Smithing** | If the game’s smithing system allows, consider letting the player repair at a forge using materials (and maybe skill) as an alternative to NPC repair. |
 | **Clearer repair discoverability** | After Tatersaladen21’s feedback: in-game hint or tutorial tip on *where* to repair (notable with smithy, own workshop, changing workshop to smithy), or a short line in mod description / load screen. |
+| **Repair at blacksmith** | Request from posts: add a repair option when visiting a blacksmith (e.g. town forge / blacksmith NPC), in addition to notables who own smithies and workshop shopworkers. |
 
 ### 3.4 Technical and compatibility
 

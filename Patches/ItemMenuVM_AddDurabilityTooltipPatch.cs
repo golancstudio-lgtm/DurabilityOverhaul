@@ -13,6 +13,7 @@ using TaleWorlds.CampaignSystem.ViewModelCollection.Inventory;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection;
 using TaleWorlds.Library;
+using TaleWorlds.Localization;
 
 namespace DurabilityOverhaul.Patches
 {
@@ -68,7 +69,7 @@ namespace DurabilityOverhaul.Patches
         {
             if (props == null) return;
 
-            const string definition = "Durability:";
+            string definition = new TextObject("{=OLxoOWJ9IpfF}Durability:").ToString();
 
             // Remove existing first (avoid duplicates + "sticky" on non-weapons)
             var existing = props.FirstOrDefault(p => p != null && p.DefinitionLabel == definition);

@@ -4,6 +4,7 @@ using MCM.Abstractions.FluentBuilder;
 using MCM.Common;
 using System;
 using System.ComponentModel;
+using TaleWorlds.Localization;
 
 namespace DurabilityOverhaul.MCM
 {
@@ -23,7 +24,7 @@ namespace DurabilityOverhaul.MCM
 
         #region Backing fields
 
-        public bool ShowDebugMessages { get; set; }
+        public bool ShowDebugMessages { get; set; } = false;
         public bool EnableDurabilityDecay { get; set; } = true;
         public float DecayCooldownHours { get; set; } = 2f;
         public float DecayAmountPerTickMax { get; set; } = 10f;
@@ -36,7 +37,7 @@ namespace DurabilityOverhaul.MCM
         public int RtPerWeapon75To100 { get; set; } = 25;
         public int RtPerWeapon50To75 { get; set; } = 50;
         public int RtPerWeapon0To50 { get; set; } = 100;
-        public bool NewWeaponsStartAtFullDurability { get; set; }
+        public bool NewWeaponsStartAtFullDurability { get; set; } = true;
 
         #endregion
 
@@ -48,7 +49,7 @@ namespace DurabilityOverhaul.MCM
         {
             int order = 0;
 
-            var builder = BaseSettingsBuilder.Create(InstanceID, "Durability Overhaul");
+            var builder = BaseSettingsBuilder.Create(InstanceID, new TextObject("{=ZU5qHWbdLSSX}Durability Overhaul").ToString());
             if (builder is null)
             {
                 // MCM/ButterLib not available; run mod with default settings and no MCM UI.
@@ -56,154 +57,154 @@ namespace DurabilityOverhaul.MCM
             }
 
             // General
-            builder.CreateGroup("General",
+            builder.CreateGroup(new TextObject("{=dy618XA4vtKd}General").ToString(),
                 groupBuilder => groupBuilder
                     .SetGroupOrder(order++)
                     .AddBool(nameof(ShowDebugMessages),
-                        "Show debug messages",
+                        new TextObject("{=hUhBd2DVor3b}Show debug messages").ToString(),
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(ShowDebugMessages))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("Show in-game messages for durability reduction and missing durability in combat. Turn off for normal play."))
+                            .SetHintText(new TextObject("{=vGGPpYutmpSK}Show in-game messages for durability reduction and missing durability in combat. Turn off for normal play.").ToString()))
             );
 
             // Gameplay (Relation threshold only; decay toggle lives in Gameplay/Decay)
-            builder.CreateGroup("Gameplay",
+            builder.CreateGroup(new TextObject("{=rWOYUVz3W62U}Gameplay").ToString(),
                 groupBuilder => groupBuilder
                     .SetGroupOrder(order++)
                     .AddInteger(nameof(RelationThresholdForRepair),
-                        "Relation threshold for repair",
+                        new TextObject("{=VdaA3Y2dO97v}Relation threshold for repair").ToString(),
                         -100, 100,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(RelationThresholdForRepair))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("Minimum relation with a notable to repair at their settlement. 0 = neutral allowed."))
+                            .SetHintText(new TextObject("{=W4hxOHEozcj2}Minimum relation with a notable to repair at their settlement. 0 = neutral allowed.").ToString()))
             );
 
             // Gameplay / Decay — first property is a group toggle so the UI can show/hide this group when off
-            builder.CreateGroup("Gameplay/Decay",
+            builder.CreateGroup(new TextObject("{=pU4LDKfooEj5}Gameplay/Decay").ToString(),
                 groupBuilder => groupBuilder
                     .SetGroupOrder(order++)
                     .AddToggle(nameof(EnableDurabilityDecay),
-                        "Enable durability decay",
+                        new TextObject("{=Mz6B63rN6mzR}Enable durability decay").ToString(),
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(EnableDurabilityDecay))!, this),
                         toggleBuilder => toggleBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("When enabled, weapon durability decreases over time. When disabled, decay does not run."))
+                            .SetHintText(new TextObject("{=d0scriYypIgA}When enabled, weapon durability decreases over time. When disabled, decay does not run.").ToString()))
                     .AddFloatingInteger(nameof(DecayCooldownHours),
-                        "Decay cooldown (hours)",
+                        new TextObject("{=5lPcdES7Kef6}Decay cooldown (hours)").ToString(),
                         0.25f, 24f,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(DecayCooldownHours))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("Campaign hours between each decay tick. Higher = slower decay.")
+                            .SetHintText(new TextObject("{=Rk2hPdfXuui5}Campaign hours between each decay tick. Higher = slower decay.").ToString())
                             .AddValueFormat("F1"))
                     .AddFloatingInteger(nameof(DecayAmountPerTickMax),
-                        "Decay amount per tick (max)",
+                        new TextObject("{=sYt1Sxo6tBxF}Decay amount per tick (max)").ToString(),
                         0.5f, 25f,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(DecayAmountPerTickMax))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("Maximum durability points removed per tick (random 0 to this value).")
+                            .SetHintText(new TextObject("{=bPPD0aBDTwiH}Maximum durability points removed per tick (random 0 to this value).").ToString())
                             .AddValueFormat("F1"))
             );
 
             // Combat
-            builder.CreateGroup("Combat",
+            builder.CreateGroup(new TextObject("{=30zz2dPf58RH}Combat").ToString(),
                 groupBuilder => groupBuilder
                     .SetGroupOrder(order++)
                     .AddFloatingInteger(nameof(MinDamageAtZeroDurability),
-                        "Min damage at 0% durability",
+                        new TextObject("{=tnhNJUFYTm23}Min damage at 0% durability").ToString(),
                         0f, 1f,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(MinDamageAtZeroDurability))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("Damage multiplier when durability is 0%. 0.5 = 50% damage.")
+                            .SetHintText(new TextObject("{=M18NvVPDIbdQ}Damage multiplier when durability is 0%. 0.5 = 50% damage.").ToString())
                             .AddValueFormat("P0"))
                     .AddFloatingInteger(nameof(MaxDamageAt100Durability),
-                        "Max damage at 100% durability",
+                        new TextObject("{=Oki2PhLTotPI}Max damage at 100% durability").ToString(),
                         0f, 1f,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(MaxDamageAt100Durability))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("Damage multiplier at full durability. Usually 1.0 = full damage.")
+                            .SetHintText(new TextObject("{=AVYyKCuDlw4j}Damage multiplier at full durability. Usually 1.0 = full damage.").ToString())
                             .AddValueFormat("P0"))
             );
 
             // Repair
-            builder.CreateGroup("Repair",
+            builder.CreateGroup(new TextObject("{=NEMyKwWteN3O}Repair").ToString(),
                 groupBuilder => groupBuilder
                     .SetGroupOrder(order++)
                     .AddInteger(nameof(RepairCostDivisor),
-                        "Repair cost divisor",
+                        new TextObject("{=2k14ABjB2BJl}Repair cost divisor").ToString(),
                         1, 20,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(RepairCostDivisor))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("Divides repair gold cost. Higher = cheaper repairs. Default 5."))
+                            .SetHintText(new TextObject("{=31zzvegTCNvx}Divides repair gold cost. Higher = cheaper repairs. Default 5.").ToString()))
                     .AddFloatingInteger(nameof(RepairCostMultiplierOwnWorkshop),
-                        "Repair cost multiplier (own workshop)",
+                        new TextObject("{=jiXT7IJEJxBL}Repair cost multiplier (own workshop)").ToString(),
                         0.25f, 1f,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(RepairCostMultiplierOwnWorkshop))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("Multiplier when repairing at your own smithy (e.g. 0.5 = half cost).")
+                            .SetHintText(new TextObject("{=QnUVSmUF2mID}Multiplier when repairing at your own smithy (e.g. 0.5 = half cost).").ToString())
                             .AddValueFormat("P0"))
                     .AddFloatingInteger(nameof(RepairCostMultiplierPayNotable),
-                        "Repair cost multiplier (pay notable)",
+                        new TextObject("{=KHWcVb0hpU2b}Repair cost multiplier (pay notable)").ToString(),
                         0.5f, 2f,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(RepairCostMultiplierPayNotable))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("Multiplier when paying a notable to repair. Default 1.0.")
+                            .SetHintText(new TextObject("{=5RuRp9dH0b65}Multiplier when paying a notable to repair. Default 1.0.").ToString())
                             .AddValueFormat("P0"))
                     .AddInteger(nameof(RtPerWeapon75To100),
-                        "RT per weapon (75%→100%)",
+                        new TextObject("{=IoFDfxfrTdx0}RT per weapon (75%→100%)").ToString(),
                         1, 100,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(RtPerWeapon75To100))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("Repair tokens needed per weapon in the 75–100% band."))
+                            .SetHintText(new TextObject("{=ATYKckftwNiw}Repair tokens needed per weapon in the 75–100% band.").ToString()))
                     .AddInteger(nameof(RtPerWeapon50To75),
-                        "RT per weapon (50%→75%)",
+                        new TextObject("{=LOubLrnOIJtk}RT per weapon (50%→75%)").ToString(),
                         1, 150,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(RtPerWeapon50To75))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("Repair tokens needed per weapon in the 50–75% band."))
+                            .SetHintText(new TextObject("{=ORvhGqMtYAOZ}Repair tokens needed per weapon in the 50–75% band.").ToString()))
                     .AddInteger(nameof(RtPerWeapon0To50),
-                        "RT per weapon (0%→50%)",
+                        new TextObject("{=2In97q20awve}RT per weapon (0%→50%)").ToString(),
                         1, 200,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(RtPerWeapon0To50))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("Repair tokens needed per weapon in the 0–50% band."))
+                            .SetHintText(new TextObject("{=ysREjBZQJrJf}Repair tokens needed per weapon in the 0–50% band.").ToString()))
             );
 
             // New weapons
-            builder.CreateGroup("New weapons",
+            builder.CreateGroup(new TextObject("{=8vY6YRlBCt6l}New weapons").ToString(),
                 groupBuilder => groupBuilder
                     .SetGroupOrder(order++)
                     .AddBool(nameof(NewWeaponsStartAtFullDurability),
-                        "New weapons start at full durability",
+                        new TextObject("{=DZmTlB0d2FV9}New weapons start at full durability").ToString(),
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(NewWeaponsStartAtFullDurability))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText("If enabled, newly-created weapons start at 100% durability instead of a random value."))
+                            .SetHintText(new TextObject("{=U7sGlOaxP4Qh}If enabled, newly-created weapons start at 100% durability instead of a random value.").ToString()))
             );
 
             try
