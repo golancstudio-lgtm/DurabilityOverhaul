@@ -30,6 +30,8 @@ namespace DurabilityOverhaul.MCM
         public float DecayAmountPerTickMax { get; set; } = 10f;
         public float MinDamageAtZeroDurability { get; set; } = 0.5f;
         public float MaxDamageAt100Durability { get; set; } = 1f;
+        /// <summary>Max durability points removed per weapon hit (random 0 to this value). Combat decay is always active.</summary>
+        public float CombatDecayPerHitMax { get; set; } = 1f;
         public int RelationThresholdForRepair { get; set; } = 0;
         public int RepairCostDivisor { get; set; } = 5;
         public float RepairCostMultiplierOwnWorkshop { get; set; } = 0.5f;
@@ -40,6 +42,20 @@ namespace DurabilityOverhaul.MCM
         public bool NewWeaponsStartAtFullDurability { get; set; } = true;
 
         #endregion
+
+        private static string RtPerWeaponLabel(string band)
+        {
+            var to = new TextObject("{=IoFDfxfrTdx0}RT per weapon ({BAND})");
+            to.SetTextVariable("BAND", band);
+            return to.ToString();
+        }
+
+        private static string RtPerWeaponHint(string band)
+        {
+            var to = new TextObject("{=ATYKckftwNiw}Repair tokens needed per weapon in the {BAND} band.");
+            to.SetTextVariable("BAND", band);
+            return to.ToString();
+        }
 
         /// <summary>
         /// Register this settings object in MCM using the Fluent Builder API.
@@ -136,6 +152,15 @@ namespace DurabilityOverhaul.MCM
                             .SetOrder(order++)
                             .SetHintText(new TextObject("{=AVYyKCuDlw4j}Damage multiplier at full durability. Usually 1.0 = full damage.").ToString())
                             .AddValueFormat("P0"))
+                    .AddFloatingInteger(nameof(CombatDecayPerHitMax),
+                        new TextObject("{=ndh0HzJDfAtg}Durability decay per hit (max)").ToString(),
+                        0f, 10f,
+                        new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(CombatDecayPerHitMax))!, this),
+                        propBuilder => propBuilder
+                            .SetRequireRestart(false)
+                            .SetOrder(order++)
+                            .SetHintText(new TextObject("{=MPYt1y8vgvCz}Maximum durability points removed per weapon hit (random 0 to this value). Combat decay is always active.").ToString())
+                            .AddValueFormat("F1"))
             );
 
             // Repair
@@ -169,29 +194,29 @@ namespace DurabilityOverhaul.MCM
                             .SetHintText(new TextObject("{=5RuRp9dH0b65}Multiplier when paying a notable to repair. Default 1.0.").ToString())
                             .AddValueFormat("P0"))
                     .AddInteger(nameof(RtPerWeapon75To100),
-                        new TextObject("{=IoFDfxfrTdx0}RT per weapon (75%→100%)").ToString(),
+                        RtPerWeaponLabel("75%→100%"),
                         1, 100,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(RtPerWeapon75To100))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText(new TextObject("{=ATYKckftwNiw}Repair tokens needed per weapon in the 75–100% band.").ToString()))
+                            .SetHintText(RtPerWeaponHint("75–100%")))
                     .AddInteger(nameof(RtPerWeapon50To75),
-                        new TextObject("{=LOubLrnOIJtk}RT per weapon (50%→75%)").ToString(),
+                        RtPerWeaponLabel("50%→75%"),
                         1, 150,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(RtPerWeapon50To75))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText(new TextObject("{=ORvhGqMtYAOZ}Repair tokens needed per weapon in the 50–75% band.").ToString()))
+                            .SetHintText(RtPerWeaponHint("50–75%")))
                     .AddInteger(nameof(RtPerWeapon0To50),
-                        new TextObject("{=2In97q20awve}RT per weapon (0%→50%)").ToString(),
+                        RtPerWeaponLabel("0%→50%"),
                         1, 200,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(RtPerWeapon0To50))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText(new TextObject("{=ysREjBZQJrJf}Repair tokens needed per weapon in the 0–50% band.").ToString()))
+                            .SetHintText(RtPerWeaponHint("0–50%")))
             );
 
             // New weapons

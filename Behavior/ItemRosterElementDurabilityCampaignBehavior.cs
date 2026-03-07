@@ -323,7 +323,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_owner_refuse_repair",
                 inputToken: "durability_owner_repair_options",
                 outputToken: "durability_shopworker_repair_doesnt_get_paid",
-                text: "{=sK1TMTj2p6C5}No.",
+                text: "{=OVly5DIIY0xq}No.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -389,7 +389,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_notable_presents_repair_costs",
                 inputToken: "durability_notable_repair_weapons_b",
                 outputToken: "durability_notable_repair_weapons_c",
-                text: "{=GoJftO2itI0Y}After some observations, here is the state of your weapons:\n{IRED100} of your blades have 100% durability.\n{IRED75} of your blades have over 75% durability.\n{IRED50} of your blades have over 50% durability.\n{IRED0} of your blades have less than 50% durability.",
+                text: "{=grmDnalYBnNR}After some observations, here is the state of your weapons:\n{IRED100} of your blades have 100% durability.\n{IRED75} of your blades have over 75% durability.\n{IRED50} of your blades have over 50% durability.\n{IRED0} of your blades have less than 50% durability.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -442,7 +442,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_refuse_repair",
                 inputToken: "durability_hero_repair_options",
                 outputToken: "durability_notable_doesnt_get_paid",
-                text: "{=CCyZdPfzeZhp}No.",
+                text: "{=OVly5DIIY0xq}No.",
                 conditionDelegate: null,
                 consequenceDelegate: null,
                 priority: 100,
@@ -687,16 +687,18 @@ namespace DurabilityOverhaul.Behavior
 
         private void RestoreData(List<string> dataToSave)
         {
-            _itemRosterElementDurabilityValues = new Dictionary<DurabilityKey, float>();
+            _itemRosterElementDurabilityValues.Clear();
             foreach (var dts in dataToSave)
             {
                 var temp = dts.Split(':');
                 var ito = MBObjectManager.Instance.GetObject<ItemObject>(temp[0]);
                 if (ito == null) throw new MBNullParameterException(nameof(ito));
                 if (!int.TryParse(temp[1], out int amount)) throw new MBInvalidParameterException("amount");
+                if (!bool.TryParse(temp[2], out bool fromBattle)) fromBattle = false;
                 if (!float.TryParse(temp[2], out float durabilityValue)) throw new MBInvalidParameterException("durabilityValue");
                 var ire = new ItemRosterElement(ito, amount);
-                _itemRosterElementDurabilityValues.Add((DurabilityKey)ire, durabilityValue);
+                var dk = new DurabilityKey(ire, fromBattle);
+                if (!_itemRosterElementDurabilityValues.ContainsKey(dk)) _itemRosterElementDurabilityValues.Add(dk, durabilityValue);
             }
         }
 
@@ -708,8 +710,9 @@ namespace DurabilityOverhaul.Behavior
                 string
                     id = ired.Key.ire.EquipmentElement.Item.StringId,
                     amount = ired.Key.ire.Amount.ToString(),
+                    fromBattle = ired.Key.fromBattle.ToString(),
                     durabilityValue = ired.Value.ToString();
-                result.Add($"{id}:{amount}:{durabilityValue}");
+                result.Add($"{id}:{amount}:{fromBattle}:{durabilityValue}");
             }
             return result;
         }

@@ -4,7 +4,9 @@ This document summarizes **what is already implemented** in the mod, **community
 
 ---
 
-## 1. What’s Already Done (v1.0.0.0)
+## 1. What’s Already Done
+
+### v1.0.0.0
 
 ### 1.1 Core durability system
 
@@ -77,9 +79,21 @@ This document summarizes **what is already implemented** in the mod, **community
   - **General:** Show debug messages (combat durability messages on/off).
   - **Gameplay:** Relation threshold for repair, repair cost divisor, cost multipliers (own workshop vs. paying notable), RT per weapon bucket (75→100%, 50→75%, &lt;50%).
   - **Decay:** Enable/disable durability decay, decay cooldown (hours), max decay amount per tick.
-  - **Combat:** Min damage at 0% durability, max damage at 100% durability.
+  - **Combat:** Min damage at 0% durability, max damage at 100% durability; **CombatDecayPerHitMax** (durability decay per hit, v1.0.0.2).
   - **New weapons:** Toggle for new weapons starting at full durability.  
   Settings are read from `DurabilityOverhaulSettings.Instance`; no restart required for most options.
+
+### v1.0.0.1
+
+- **Localization & MCM** — Localization for new strings and MCM options are implemented in v1.0.0.1.
+- **Battle log / combat debug messages** — Option in MCM to turn combat durability messages on/off; **off by default** in v1.0.0.1 so battle log spam is avoided unless the player enables it.
+
+### v1.0.0.2
+
+- **Fixed "Duplicate key on load" bug** — Save/load now includes a `fromBattle` parameter; on restore, the code checks that `DurabilityKey` is not already in the dictionary before adding, preventing duplicate-key crashes on campaign load.
+- **Combat decay on hit** — Every hit applies durability decay based on MCM setting **CombatDecayPerHitMax** (configurable per-hit decay amount).
+- **Combat log durability decay visibility** — Combat log durability messages are shown only when **both**: (1) MCM debug messages is enabled (option was already in v1.0.0.1), **and** (2) the attacker or the victim is the main player.
+- **Ranged attacks: bow + missile durability** — Ranged damage now uses **both** bow and missile durability (previously only missile). The combined factor is **multiplicative**: e.g. 70% bow × 60% missile → 0.7 × 0.6 = 0.42 → **42%** effective damage scale.
 
 ---
 
@@ -89,12 +103,14 @@ Summary of posts and your responses:
 
 | User | Date | Feedback | Your response |
 |------|------|----------|----------------|
-| **Cartoonist57** | 03 Mar 2026 | Enthusiastic about the mod; notes similarity to RBM’s armor durability (single-battle then restore). Suggests **integrating with RBM’s system**. | *"I will try my best to integrate my mod with RBM's system in the future."* |
-| **Tatersaladen21** | 03 Mar 2026 | Few smithies in the world; **hard to figure out how to repair**. | Explained: talk to a notable who owns a smithy, or buy a workshop and talk to shopkeepers, or change workshop production to smithy. |
-| **Vonbalt** | 02 Mar 2026 | Asks if you plan to **expand to armors** in the future. | *"Yes, my original idea was to include armors and shields. I will surely add it in the future!"* |
+| **jordan830503** | 05 Mar 2026 | Will it work on **version 1.2.12**? Been waiting for a durability mod. Do **AI lords’ armors** have durability too? | Built for Bannerlord **1.3.14**; can’t confirm 1.2.12. **Every agent on the battlefield** (player and AI) has durability applied to their weapons. |
+| **Company2lostops** | 05 Mar 2026 | Can you **stop the durability log spam** in battle (bottom left)? Option to turn it off? Had to stop using until **crashes** are fixed; looking forward to next update. | Found core problem from bug report; will fix in next update. **v1.0.0.1**: added MCM option to turn battle log messages off; **off by default**. |
+| **Tatersaladen21** | 03 Mar 2026 | Few smithies in the world; **hard to figure out how to repair**. Can’t repair at **blacksmiths** in every town? | Explained: talk to notable who owns smithy, or buy workshop and talk to shopkeepers, or change workshop production to smithy. **Repair at town blacksmith**: might add in next update, possibly more expensive at blacksmith. |
+| **Cartoonist57** | 02 Mar 2026 | Enthusiastic; reminds of RBM’s armor durability (single-battle, restored after). Suggests **integrating with RBM’s system**. | *"I will try my best to integrate my mod with RBM's system in the future."* |
+| **Vonbalt** | 02 Mar 2026 | Asks if you plan to **expand to armors** in the future. Any gold sink welcome. | *"Yes, my original idea was to include armors and shields. I will surely add it in the future!"* |
 | **MountBladeKnightYu** | 03 Mar 2026 | Positive comment (Chinese), looking forward to translation. | — |
 
-**Takeaways for roadmap:** RBM integration (committed), armor + shield durability (committed), **clearer in-game guidance** so players can discover repair (notables, own smithy, workshop type), and **repair at blacksmith** (request from posts: add repair option when visiting a blacksmith, e.g. town forge).
+**Takeaways for roadmap:** RBM integration (committed), armor + shield durability (committed), **clearer in-game guidance** so players can discover repair (notables, own smithy, workshop type), **repair at blacksmith** (town forge / blacksmith NPC, possibly more expensive), and **version compatibility** (mod built for 1.3.14).
 
 ---
 
@@ -111,14 +127,14 @@ Summary of posts and your responses:
 
 | Item | Description |
 |------|-------------|
-| **Remove combat debug messages** | `Mission_ApplyDurabilityReductionPatch` currently shows an `InformationMessage` on every blow (“No durability found”, “Damage reduced from X to Y”, “Durability is at 100%!”). MCM adds "Show debug messages" to turn them off; consider making messages off by default so MCM is optional. |
+| **Remove combat debug messages** | ~~Combat messages on every blow; MCM to turn off.~~ **Done in v1.0.0.1**: option in MCM, off by default. |
 | **Shields (v1)** | Currently only weapons have durability; armor and shields are planned in §3.0. For v1, document "weapons only" in description or keep shield logic consistent. |
 
 ### 3.2 Content and balance
 
 | Item | Description |
 |------|-------------|
-| **Decay triggers** | Consider decaying durability more from **combat use** (e.g. on hit or on strike) and less from pure time, so maintenance feels tied to use. |
+| **Decay triggers** | ~~Combat use decay.~~ **Done in v1.0.0.2**: combat decay on hit (MCM **CombatDecayPerHitMax**). Time-based decay remains; maintenance now tied to use as well. |
 | **Durability on loot / shop** | New weapons (bought or looted) could start at 100% or at a random band (e.g. 80–100%) for variety. |
 | **Broken state** | Optionally at 0% durability: weapon could become unusable until repaired, or have a strong damage penalty (already partially there with 50% min damage). |
 | **Repair option “only below X%”** | Some players may want “repair only weapons below 50%” to save cost; consider adding such an option. |
@@ -139,22 +155,43 @@ Summary of posts and your responses:
 |------|-------------|
 | **Compatibility** | Test with popular mods (e.g. Custom Damage, RBM, troop overhauls) and document compatibility. |
 | **Performance** | Decay loop iterates all durability entries every cooldown; if the dictionary grows large (e.g. many companions/party inventory), consider batching or culling. |
-| **Localization** | All new strings (dialogue, tooltips, messages) should go through `GameTexts` / localization for translation. |
+| **Localization** | ~~All new strings (dialogue, tooltips, messages) through `GameTexts` / localization.~~ **Done in v1.0.0.1.** |
 
 ### 3.5 Stretch / later
 
 - **Companion/party member weapons** (decay and repair for non-main-hero equipment).  
 - **Difficulty or campaign options** to scale decay and repair cost.  
-- **Localization** (e.g. Chinese) for users like MountBladeKnightYu.
+- **Additional localization** (e.g. Chinese) for users like MountBladeKnightYu (framework in v1.0.0.1).
 
 ---
 
-## 4. How to use this roadmap
+## 4. Bugs (tracking & solution version)
+
+| Bug | Type | Where | Solution version |
+|-----|------|-------|------------------|
+| **Duplicate key on save load** | `System.ArgumentException`: "An item with the same key has already been added." | `Dictionary.Add` in `ItemRosterElementDurabilityCampaignBehavior.RestoreData(List<string> dataToSave)` at line 692, called from `SyncData(IDataStore dataStore)` at line 677. Triggered during campaign load: `CampaignBehaviorManager.LoadBehaviorData` → `Campaign.OnInitialize` → `CampaignStoryMode.DoLoadingForGameType` → `SandBoxGameManager.DoLoadingForGameManager` → `GameLoadingState.OnTick`. | **v1.0.0.2** — Added `fromBattle` to save/load; only add to dictionary if key not already present. |
+
+### Duplicate key on load — details
+
+- **Type:** `System.ArgumentException`
+- **Message:** `An item with the same key has already been added.`
+- **Stack trace (mod):**
+  - `System.Collections.Generic.Dictionary<TKey, TValue>.Add(TKey key, TValue value)`
+  - `DurabilityOverhaul.Behavior.ItemRosterElementDurabilityCampaignBehavior.RestoreData(List<string> dataToSave)` at `ItemRosterElementDurabilityCampaignBehavior.cs:line 692`
+  - `DurabilityOverhaul.Behavior.ItemRosterElementDurabilityCampaignBehavior.SyncData(IDataStore dataStore)` at `ItemRosterElementDurabilityCampaignBehavior.cs:line 677`
+- **TaleWorlds load flow:** `CampaignBehaviorManager.LoadBehaviorData` → `Campaign.OnInitialize()` → `CampaignStoryMode.DoLoadingForGameType(...)` → `SandBoxGameManager.DoLoadingForGameManager(...)` → `GameLoadingState.OnTick(...)`.
+
+*Fixed in v1.0.0.2: added `fromBattle` parameter to save/load serialization and check that `DurabilityKey` is not already in the dictionary before adding in `RestoreData`.*
+
+---
+
+## 5. How to use this roadmap
 
 1. **Revisit §2** when new posts appear and add them to the table.  
 2. **Pick a target** for the next release (e.g. “polish only” = §3.1, or “polish + decay rework” = §3.1 + part of §3.2).  
 3. **Tick off items** in this file or in issues as you implement them.  
-4. **Update the “What’s already done”** section when you ship new features so it stays accurate.
+4. **Update the “What’s already done”** section when you ship new features so it stays accurate.  
+5. **§4 Bugs:** When a bug is fixed, set its *Solution version* in the table and add a brief fix note if useful.
 
 ---
 

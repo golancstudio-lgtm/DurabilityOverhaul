@@ -1,6 +1,7 @@
 using DurabilityOverhaul.Behavior;
 using DurabilityOverhaul.MCM;
 using HarmonyLib;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
@@ -48,25 +49,36 @@ namespace DurabilityOverhaul.Patches
             return scaled < 0 ? 0 : scaled;
         }
 
+        private static bool IsPlayerInvolved(Agent attacker, Agent victim) => attacker.IsMainAgent || victim.IsMainAgent;
+
         /// <summary>
         /// Prefix: scale blow damage by weapon durability, then let the original RegisterBlow run.
         /// Using ref Blow ensures the game sees the modified damage without reimplementing the method.
         /// </summary>
-        static void Prefix(ref Blow b, in MissionWeapon attackerWeapon)
+        static void Prefix(Agent attacker, Agent victim, ref Blow b, in MissionWeapon attackerWeapon)
         {
             if (b.InflictedDamage <= 0) return;
 
             int origDamage = b.InflictedDamage;
             if (!TryGetWeaponDurability(attackerWeapon, out float weaponDurability))
             {
-                if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true)
+                if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true && IsPlayerInvolved(attacker, victim))
                     InformationManager.DisplayMessage(new InformationMessage(new TextObject("{=rMfpMGWtsO9Y}No durability found to weapon!").ToString()));
                 return;
             }
+            float bowDurability = 100;
+            if (b.IsMissile)
+            {
+                if (!TryGetWeaponDurability(attacker.WieldedWeapon, out bowDurability))
+                {
+                    if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true && IsPlayerInvolved(attacker, victim))
+                        InformationManager.DisplayMessage(new InformationMessage(new TextObject("{=dOCfcyjRWyBh}No durability found to ranged weapon!\nUsing 100% durability").ToString()));
+                }
+            }
 
-            b.InflictedDamage = ApplyWeaponDurabilityDamageScaling(b.InflictedDamage, weaponDurability);
+            b.InflictedDamage = ApplyWeaponDurabilityDamageScaling(b.InflictedDamage, weaponDurability * bowDurability / 100f);
 
-            if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true)
+            if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true && IsPlayerInvolved(attacker, victim))
             {
                 if (b.InflictedDamage < origDamage)
                 {
@@ -78,6 +90,41 @@ namespace DurabilityOverhaul.Patches
                 }
                 else if (origDamage > 0)
                     InformationManager.DisplayMessage(new InformationMessage(new TextObject("{=9AAUXNoKemSy}Durability is at 100%! No damage reduction.").ToString()));
+            }
+
+            if (!attackerWeapon.IsEmpty && attackerWeapon.Item != null && DurabilityOverhaulSettings.Instance is not null)
+            {
+                var ee = new EquipmentElement(attackerWeapon.Item, attackerWeapon.ItemModifier);
+                var ire = new ItemRosterElement(ee, 1);
+                if (ire.IsDurable())
+                {
+                    var dk = new DurabilityKey(ire, true);
+                    float reduced = MBRandom.RandomFloatRanged(0, DurabilityOverhaulSettings.Instance.CombatDecayPerHitMax);
+                    dk.SetDurability(MathF.Max(0f, dk.GetDurability() - reduced));
+                    if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true && IsPlayerInvolved(attacker, victim))
+                    {
+                        var msg = new TextObject("{=wCr6o5QegDrl}Durability reduced by {REDUCED}");
+                        msg.SetTextVariable("REDUCED", reduced.ToString("F1"));
+                        InformationManager.DisplayMessage(new InformationMessage(msg.ToString()));
+                    }
+                }
+                if (b.IsMissile)
+                {
+                    var ee2 = new EquipmentElement(attacker.WieldedWeapon.Item, attacker.WieldedWeapon.ItemModifier);
+                    var ire2 = new ItemRosterElement(ee2, 1);
+                    if (ire2.IsDurable())
+                    {
+                        var dk2 = new DurabilityKey(ire, true);
+                        float reduced2 = MBRandom.RandomFloatRanged(0, DurabilityOverhaulSettings.Instance.CombatDecayPerHitMax);
+                        dk2.SetDurability(MathF.Max(0f, dk2.GetDurability() - reduced2));
+                        if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true && IsPlayerInvolved(attacker, victim))
+                        {
+                            var msg = new TextObject("{=wCr6o5QegDrl}Durability reduced by {REDUCED}");
+                            msg.SetTextVariable("REDUCED", reduced2.ToString("F1"));
+                            InformationManager.DisplayMessage(new InformationMessage(msg.ToString()));
+                        }
+                    }
+                }
             }
         }
     }

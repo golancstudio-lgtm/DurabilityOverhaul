@@ -11,9 +11,7 @@ When a new mod version adds more lines to the English file, run the PowerShell
 script in the parent folder (ModuleData/Languages/) to merge new entries into
 your translated file without losing your work:
 
-  powershell -ExecutionPolicy Bypass -File Update-Translation.ps1 ^
-    "std_module_strings_xml.xml" ^
-    "DE\std_module_strings_xml_ger-DE.xml"
+  powershell -ExecutionPolicy Bypass -File Update-Translation.ps1 "std_module_strings_xml.xml" "DE\std_module_strings_xml_ger-DE.xml"
 
 Replace the second argument with your language folder and filename. New strings
 are added with English text so you can search for English in your file to find

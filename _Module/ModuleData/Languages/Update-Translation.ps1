@@ -8,7 +8,8 @@
 
 .PARAMETER translated_file
     Path to the translated strings XML (e.g. DE\std_module_strings_xml_ger-DE.xml).
-    Updated in place: new <string> elements get English text; obsolete entries are removed.
+    Updated in place: new <string> elements get English text; obsolete entries are removed;
+    all <string> entries are output in the same order as in the English file.
 
 .EXAMPLE
     .\Update-Translation.ps1 -english_file "std_module_strings_xml.xml" -translated_file "DE\std_module_strings_xml_ger-DE.xml"
@@ -25,7 +26,7 @@ param(
 function Escape-XmlAttributeValue {
     param([string]$value)
     if (-not $value) { return "" }
-    $value -replace '&', '&amp;' -replace '"', '&quot;' -replace '<', '&lt;' -replace '>', '&gt;'
+    $value -replace '&', '&amp;' -replace '"', '&quot;' -replace '<', '&lt;' -replace '>', '&gt;' -replace "`r`n", '&#10;' -replace "`n", '&#10;' -replace "`r", '&#10;'
 }
 
 # Resolve paths
@@ -74,11 +75,13 @@ foreach ($node in $transXml.SelectNodes("//base/strings/string")) {
     if (-not $engIdSet.Contains($node.id)) { [void]$obsoleteIds.Add($node.id) }
 }
 
-if ($newIds.Count -eq 0 -and $obsoleteIds.Count -eq 0) {
-    Write-Host "No changes needed. Translated file is already in sync with English."
-    exit 0
+# Translated id -> text (only for ids that still exist in English; we keep their translation)
+$transMap = @{}
+foreach ($node in $transXml.SelectNodes("//base/strings/string")) {
+    if ($engIdSet.Contains($node.id)) { $transMap[$node.id] = $node.text }
 }
 
+$hasChanges = ($newIds.Count -gt 0) -or ($obsoleteIds.Count -gt 0)
 if ($obsoleteIds.Count -gt 0) {
     Write-Host "Removing $($obsoleteIds.Count) obsolete string(s) (no longer in English file):"
     foreach ($id in $obsoleteIds) { Write-Host "  - $id" }
@@ -87,41 +90,42 @@ if ($newIds.Count -gt 0) {
     Write-Host "Adding $($newIds.Count) new string(s) (with English text as placeholder for you to translate):"
     foreach ($id in $newIds) { Write-Host "  - $id" }
 }
+if (-not $hasChanges) {
+    Write-Host "Reordering translated strings to match English file order."
+}
 
-# Read translated file as raw lines to preserve formatting and insert new lines before </strings>
+# Read translated file to get header (before <strings>), footer (after </strings>), and indent
 $encoding = New-Object System.Text.UTF8Encoding $false
 $transLines = [System.IO.File]::ReadAllLines($translatedPath, $encoding)
-$newLines = New-Object System.Collections.ArrayList
-
-# Detect indentation used for <string> lines (e.g. "  " or "    ")
-$stringIndent = "  "
+$idxStrings = -1
+$idxEndStrings = -1
 for ($i = 0; $i -lt $transLines.Count; $i++) {
-    $line = $transLines[$i]
-    if ($line -match '^\s*<string\s+id=') {
-        if ($line -match '^(\s+)<string') {
-            $stringIndent = $Matches[1]
-        }
+    if ($transLines[$i] -match '^\s*<strings>\s*$') { $idxStrings = $i }
+    if ($transLines[$i] -match '^\s*</strings>\s*$') { $idxEndStrings = $i; break }
+}
+if ($idxStrings -lt 0 -or $idxEndStrings -lt 0) {
+    Write-Error "Could not find <strings> or </strings> in translated file."
+    exit 1
+}
+
+# Detect indentation from first <string> line between <strings> and </strings>
+$stringIndent = "  "
+for ($i = $idxStrings + 1; $i -lt $idxEndStrings; $i++) {
+    if ($transLines[$i] -match '^\s*<string\s+id=') {
+        if ($transLines[$i] -match '^(\s+)<string') { $stringIndent = $Matches[1] }
         break
     }
 }
 
-$inserted = $false
-foreach ($line in $transLines) {
-    # Skip obsolete <string> lines (id present in translated but not in English)
-    if ($line -match '^\s*<string\s+id="([^"]+)"') {
-        if ($obsoleteIds.Contains($Matches[1])) { continue }
-    }
-    if (-not $inserted -and $line -match '^\s*</strings>\s*$') {
-        # Insert new string lines before </strings>
-        foreach ($id in $newIds) {
-            $text = $engMap[$id]
-            $escaped = Escape-XmlAttributeValue $text
-            [void]$newLines.Add("${stringIndent}<string id=`"$id`" text=`"$escaped`" />")
-        }
-        $inserted = $true
-    }
-    [void]$newLines.Add($line)
+# Build output: header + string lines in English order + footer
+$outLines = New-Object System.Collections.ArrayList
+for ($i = 0; $i -le $idxStrings; $i++) { [void]$outLines.Add($transLines[$i]) }
+foreach ($id in $engIds) {
+    $text = if ($transMap.ContainsKey($id)) { $transMap[$id] } else { $engMap[$id] }
+    $escaped = Escape-XmlAttributeValue $text
+    [void]$outLines.Add("${stringIndent}<string id=`"$id`" text=`"$escaped`" />")
 }
+for ($i = $idxEndStrings; $i -lt $transLines.Count; $i++) { [void]$outLines.Add($transLines[$i]) }
 
-[System.IO.File]::WriteAllLines($translatedPath, $newLines, $encoding)
+[System.IO.File]::WriteAllLines($translatedPath, $outLines, $encoding)
 Write-Host "Updated: $translatedPath"
