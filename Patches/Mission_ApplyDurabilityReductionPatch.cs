@@ -112,13 +112,13 @@ namespace DurabilityOverhaul.Patches
                         InformationManager.DisplayMessage(new InformationMessage(msg.ToString()));
                     }
                 }
-                if (b.IsMissile)
+                if (b.IsMissile && !attacker.WieldedWeapon.IsEmpty && attacker.WieldedWeapon.Item != null)
                 {
                     var ee2 = new EquipmentElement(attacker.WieldedWeapon.Item, attacker.WieldedWeapon.ItemModifier);
                     var ire2 = new ItemRosterElement(ee2, 1);
                     if (ire2.IsDurable())
                     {
-                        var dk2 = new DurabilityKey(ire, true);
+                        var dk2 = new DurabilityKey(ire2, true);
                         float reduced2 = MBRandom.RandomFloatRanged(0, DurabilityOverhaulSettings.Instance.CombatDecayPerHitMax);
                         dk2.SetDurability(MathF.Max(0f, dk2.GetDurability() - reduced2));
                         if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true && IsPlayerInvolved(attacker, victim))

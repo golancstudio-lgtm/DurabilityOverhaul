@@ -81,9 +81,9 @@ namespace DurabilityOverhaul.Behavior
                 var x = (Traverse.Create(obj).Field(comparedItem ? "_comparedItem" : "_targetItem").GetValue() as ItemVM)?.ItemRosterElement;
                 if (!x.HasValue) return false;
                 var ire = x.Value;
-                return ire.EquipmentElement.Item.HasWeaponComponent && imvm.TargetItemProperties.Any(x => x.DefinitionLabel.ToLower().Contains(new TextObject("{=s31DnnAf}Damage").ToString().ToLower()));
+                return ire.EquipmentElement.Item is not null && ire.EquipmentElement.Item.HasWeaponComponent && imvm.TargetItemProperties.Any(x => x.DefinitionLabel.ToLower().Contains(new TextObject("{=s31DnnAf}Damage").ToString().ToLower()));
             }
-            else if (obj is ItemRosterElement ire) return ire.EquipmentElement.Item.HasWeaponComponent;
+            else if (obj is ItemRosterElement ire) return ire.EquipmentElement.Item is not null && ire.EquipmentElement.Item.HasWeaponComponent;
             else return false;
         }
 
