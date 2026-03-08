@@ -36,6 +36,7 @@ namespace DurabilityOverhaul.MCM
         public int RepairCostDivisor { get; set; } = 5;
         public float RepairCostMultiplierOwnWorkshop { get; set; } = 0.5f;
         public float RepairCostMultiplierPayNotable { get; set; } = 1f;
+        public float RepairCostMultiplierPayBlacksmith { get; set; } = 2f;
         public int RtPerWeapon75To100 { get; set; } = 25;
         public int RtPerWeapon50To75 { get; set; } = 50;
         public int RtPerWeapon0To50 { get; set; } = 100;
@@ -192,6 +193,15 @@ namespace DurabilityOverhaul.MCM
                             .SetRequireRestart(false)
                             .SetOrder(order++)
                             .SetHintText(new TextObject("{=5RuRp9dH0b65}Multiplier when paying a notable to repair. Default 1.0.").ToString())
+                            .AddValueFormat("P0"))
+                    .AddFloatingInteger(nameof(RepairCostMultiplierPayBlacksmith),
+                        new TextObject("{=kY3GgEbHjZb9}Repair cost multiplier (pay blacksmith)").ToString(),
+                        0.5f, 5f,
+                        new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(RepairCostMultiplierPayBlacksmith))!, this),
+                        propBuilder => propBuilder
+                            .SetRequireRestart(false)
+                            .SetOrder(order++)
+                            .SetHintText(new TextObject("{=X0z0Yc87d4Qq}Multiplier when paying a blacksmith to repair using only your repair tokens. Default 2.0.").ToString())
                             .AddValueFormat("P0"))
                     .AddInteger(nameof(RtPerWeapon75To100),
                         RtPerWeaponLabel("75%→100%"),

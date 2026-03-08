@@ -172,6 +172,126 @@ namespace DurabilityOverhaul.Behavior
         {
             AddNotableDialog(starter);
             AddShopworkerDialog(starter);
+            AddBlacksmithDialog(starter);
+        }
+
+        private void AddBlacksmithDialog(CampaignGameStarter starter)
+        {
+            starter.AddPlayerLine(
+                id: "durability_blacksmith_player_ask_to_repair_weapons",
+                inputToken: "blacksmith_player",
+                outputToken: "durability_blacksmith_repair_weapons_a",
+                text: "{=A6ZUMXQgIIMv}I am afraid my blades have worn off from all the fighting. Any chance you can sharpen them for me?",
+                conditionDelegate: null,
+                consequenceDelegate: null,
+                priority: 100,
+                clickableConditionDelegate: new OnClickableConditionDelegate(PlayerWarStatusClickableCondition),
+                persuasionOptionDelegate: null
+            );
+            starter.AddDialogLine(
+                id: "durability_notable_examine_weapons",
+                inputToken: "durability_blacksmith_repair_weapons_a",
+                outputToken: "durability_blacksmith_repair_weapons_b",
+                text: "{=ie2HdslsMo8O}Yes of course! Come into my humble forge and let me have a look at your weapons...",
+                conditionDelegate: null,
+                consequenceDelegate: () =>
+                {
+                    EnsureAllPlayerWeaponsHaveDurability();
+                    var ees = _itemRosterElementDurabilityValues.Keys.Select(ire => ire.ire.EquipmentElement).Distinct().ToArray();
+                    foreach (var ee in ees)
+                    {
+                        ValidateDurabilityInPlayerInventory(ee);
+                    }
+                    ValidateDurabilityOnlyInInventory();
+                    UpdateRepairTextVariables(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierPayBlacksmith ?? 2f, Helpers.GetTotalRTInWarehouse(Settlement.CurrentSettlement));
+                },
+                priority: 100,
+                clickableConditionDelegate: null
+            );
+            starter.AddDialogLine(
+                id: "durability_blacksmith_presents_repair_costs",
+                inputToken: "durability_blacksmith_repair_weapons_b",
+                outputToken: "durability_blacksmith_repair_weapons_c",
+                text: "{=grmDnalYBnNR}After some observations, here is the state of your weapons:\n{IRED100} of your blades have 100% durability.\n{IRED75} of your blades have over 75% durability.\n{IRED50} of your blades have over 50% durability.\n{IRED0} of your blades have less than 50% durability.",
+                conditionDelegate: null,
+                consequenceDelegate: null,
+                priority: 100,
+                clickableConditionDelegate: null
+            );
+            starter.AddDialogLine(
+                id: "durability_blacksmith_ask_payment",
+                inputToken: "durability_blacksmith_repair_weapons_c",
+                outputToken: "durability_blacksmith_hero_repair_options",
+                text: "{=hVzabvipht5G}Repairing all your weapons will cost you {IRED0_RPCOST} {GOLD_ICON}. Are you willing to pay?",
+                conditionDelegate: null,
+                consequenceDelegate: null,
+                priority: 100,
+                clickableConditionDelegate: null
+            );
+            starter.AddPlayerLine(
+                id: "durability_blacksmith_player_ask_to_repair_weapons_all",
+                inputToken: "durability_blacksmith_hero_repair_options",
+                outputToken: "durability_blacksmith_get_paid",
+                text: "{=b5gRrUsG8b9O}Yes! Repair all my weapons please. {IRED0_RPCOST} {GOLD_ICON}",
+                conditionDelegate: null,
+                consequenceDelegate: () => ApplyRepairWithWarehouseAll(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierPayBlacksmith ?? 2f, payToNotable: false),
+                priority: 100,
+                clickableConditionDelegate: new OnClickableConditionDelegate(Repair0OnClickableCondition),
+                persuasionOptionDelegate: null
+            );
+            starter.AddPlayerLine(
+                id: "durability_blacksmith_player_ask_to_repair_weapons_50",
+                inputToken: "durability_blacksmith_hero_repair_options",
+                outputToken: "durability_blacksmith_get_paid",
+                text: "{=3YMVoaXjPU4q}Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}",
+                conditionDelegate: null,
+                consequenceDelegate: () => ApplyRepairWithWarehouse50(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierPayBlacksmith ?? 2f, payToNotable: false),
+                priority: 100,
+                clickableConditionDelegate: new OnClickableConditionDelegate(Repair50OnClickableCondition),
+                persuasionOptionDelegate: null
+            );
+            starter.AddPlayerLine(
+                id: "durability_blacksmith_player_ask_to_repair_weapons_75",
+                inputToken: "durability_blacksmith_hero_repair_options",
+                outputToken: "durability_blacksmith_get_paid",
+                text: "{=VjJQ9YgcMFDM}Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}",
+                conditionDelegate: null,
+                consequenceDelegate: () => ApplyRepairWithWarehouse75(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierPayBlacksmith ?? 2f, payToNotable: false),
+                priority: 100,
+                clickableConditionDelegate: new OnClickableConditionDelegate(Repair75OnClickableCondition),
+                persuasionOptionDelegate: null
+            );
+            starter.AddPlayerLine(
+                id: "durability_blacksmith_player_refuse_repair",
+                inputToken: "durability_blacksmith_hero_repair_options",
+                outputToken: "durability_blacksmith_doesnt_get_paid",
+                text: "{=OVly5DIIY0xq}No.",
+                conditionDelegate: null,
+                consequenceDelegate: null,
+                priority: 100,
+                clickableConditionDelegate: null,
+                persuasionOptionDelegate: null
+            );
+            starter.AddDialogLine(
+                id: "durability_notable_payment_positive",
+                inputToken: "durability_blacksmith_get_paid",
+                outputToken: "blacksmith_player",
+                text: "{=UdWKYQJb62M2}Good as new! Nice doing business with you.",
+                conditionDelegate: null,
+                consequenceDelegate: null,
+                priority: 100,
+                clickableConditionDelegate: null
+            );
+            starter.AddDialogLine(
+                id: "durability_notable_payment_negative",
+                inputToken: "durability_blacksmith_doesnt_get_paid",
+                outputToken: "blacksmith_player",
+                text: "{=3TV4rQ6jE69Y}As you wish. Let me know if you change your mind.",
+                conditionDelegate: null,
+                consequenceDelegate: null,
+                priority: 100,
+                clickableConditionDelegate: null
+            );
         }
 
         private void AddShopworkerDialog(CampaignGameStarter starter)
@@ -301,7 +421,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_owner_repair_weapons_50",
                 inputToken: "durability_owner_repair_options",
                 outputToken: "durability_shopworker_repair_paid",
-                text: "{=rhEuXasiYCiU}Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}",
+                text: "{=3YMVoaXjPU4q}Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
                 consequenceDelegate: () => ApplyRepairWithWarehouse50(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierOwnWorkshop ?? 0.5f, payToNotable: false),
                 priority: 100,
@@ -312,7 +432,7 @@ namespace DurabilityOverhaul.Behavior
                 id: "durability_player_owner_repair_weapons_75",
                 inputToken: "durability_owner_repair_options",
                 outputToken: "durability_shopworker_repair_paid",
-                text: "{=CwavJXOGKC5f}Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}",
+                text: "{=VjJQ9YgcMFDM}Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}",
                 conditionDelegate: null,
                 consequenceDelegate: () => ApplyRepairWithWarehouse75(DurabilityOverhaulSettings.Instance?.RepairCostMultiplierOwnWorkshop ?? 0.5f, payToNotable: false),
                 priority: 100,

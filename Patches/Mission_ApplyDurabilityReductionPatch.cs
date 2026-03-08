@@ -49,7 +49,11 @@ namespace DurabilityOverhaul.Patches
             return scaled < 0 ? 0 : scaled;
         }
 
-        private static bool IsPlayerInvolved(Agent attacker, Agent victim) => attacker.IsMainAgent || victim.IsMainAgent;
+        private static bool IsPlayerInvolved(Agent attacker, Agent victim) =>
+            attacker.IsMainAgent ||
+            victim.IsMainAgent ||
+            attacker.RiderAgent?.IsMainAgent == true ||
+            victim.RiderAgent?.IsMainAgent == true;
 
         /// <summary>
         /// Prefix: scale blow damage by weapon durability, then let the original RegisterBlow run.

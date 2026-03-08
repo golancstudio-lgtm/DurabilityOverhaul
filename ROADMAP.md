@@ -94,6 +94,7 @@ This document summarizes **what is already implemented** in the mod, **community
 - **Combat decay on hit** — Every hit applies durability decay based on MCM setting **CombatDecayPerHitMax** (configurable per-hit decay amount).
 - **Combat log durability decay visibility** — Combat log durability messages are shown only when **both**: (1) MCM debug messages is enabled (option was already in v1.0.0.1), **and** (2) the attacker or the victim is the main player.
 - **Ranged attacks: bow + missile durability** — Ranged damage now uses **both** bow and missile durability (previously only missile). The combined factor is **multiplicative**: e.g. 70% bow × 60% missile → 0.7 × 0.6 = 0.42 → **42%** effective damage scale.
+- **Repair at blacksmith** — In addition to smithy workshops, weapons can now be repaired at town blacksmiths; blacksmith repairs **cost more** than smithy workshop repairs.
 
 ---
 

@@ -25,16 +25,15 @@
     <string id="grmDnalYBnNR" text="After some observations, here is the state of your weapons:&#10;{IRED100} of your blades have 100% durability.&#10;{IRED75} of your blades have over 75% durability.&#10;{IRED50} of your blades have over 50% durability.&#10;{IRED0} of your blades have less than 50% durability." />
     <string id="u0l4PKAUQTi6" text="Repairing all your weapons will cost you {IRED0_RPCOST} {GOLD_ICON}. What do you say, boss?" />
     <string id="KxdzZ1zGNJlO" text="Yes! Repair all my weapons. {IRED0_RPCOST} {GOLD_ICON}" />
-    <string id="rhEuXasiYCiU" text="Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}" />
-    <string id="CwavJXOGKC5f" text="Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}" />
+    <string id="3YMVoaXjPU4q" text="Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}" />
+    <string id="VjJQ9YgcMFDM" text="Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}" />
     <string id="ujTq11aTy4k5" text="There you go, boss. Good as new!." />
     <string id="zujL6svtcDKj" text="As you wish, boss." />
     <string id="A6ZUMXQgIIMv" text="I am afraid my blades have worn off from all the fighting. Any chance you can sharpen them for me?" />
     <string id="zW9Iw6deFZpP" text="Yes of course! Come into my humble smithy and let me have a look at your weapons..." />
+    <string id="ie2HdslsMo8O" text="Yes of course! Come into my humble forge and let me have a look at your weapons..." />
     <string id="hVzabvipht5G" text="Repairing all your weapons will cost you {IRED0_RPCOST} {GOLD_ICON}. Are you willing to pay?" />
     <string id="b5gRrUsG8b9O" text="Yes! Repair all my weapons please. {IRED0_RPCOST} {GOLD_ICON}" />
-    <string id="3YMVoaXjPU4q" text="Yes, but only those with 50% durability or more. {IRED50_RPCOST} {GOLD_ICON}" />
-    <string id="VjJQ9YgcMFDM" text="Yes, but only those with 75% durability or more. {IRED75_RPCOST} {GOLD_ICON}" />
     <string id="UdWKYQJb62M2" text="Good as new! Nice doing business with you." />
     <string id="3TV4rQ6jE69Y" text="As you wish. Let me know if you change your mind." />
     <string id="ZU5qHWbdLSSX" text="Durability Overhaul" />
@@ -66,6 +65,8 @@
     <string id="QnUVSmUF2mID" text="Multiplier when repairing at your own smithy (e.g. 0.5 = half cost)." />
     <string id="KHWcVb0hpU2b" text="Repair cost multiplier (pay notable)" />
     <string id="5RuRp9dH0b65" text="Multiplier when paying a notable to repair. Default 1.0." />
+    <string id="kY3GgEbHjZb9" text="Repair cost multiplier (pay blacksmith)" />
+    <string id="X0z0Yc87d4Qq" text="Multiplier when paying a blacksmith to repair using only your repair tokens. Default 2.0." />
     <string id="IoFDfxfrTdx0" text="RT per weapon (75%→100%)" />
     <string id="ATYKckftwNiw" text="Repair tokens needed per weapon in the 75–100% band." />
     <string id="DZmTlB0d2FV9" text="New weapons start at full durability" />
