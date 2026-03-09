@@ -38,5 +38,7 @@ namespace DurabilityOverhaul.Behavior
         public static bool UnregisterDurability(this DurabilityKey item) => Behavior.UnregisterDurability(item);
         public static bool HasDurability(this DurabilityKey item) => Behavior.HasDurability(item);
         public static bool IsDurable(this object obj, bool comparedItem = false) => Behavior.IsDurable(obj, comparedItem);
+        /// <summary>In battle: get the key to use for get/set (prefer fromBattle=false; else use/register fromBattle=true).</summary>
+        public static DurabilityKey GetOrCreateBattleDurabilityKey(ItemRosterElement ire) => Behavior.GetOrCreateBattleDurabilityKey(ire);
     }
 }

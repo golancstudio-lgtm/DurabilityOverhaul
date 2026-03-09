@@ -1,9 +1,12 @@
 using Bannerlord.UIExtenderEx;
+using BUTR.DependencyInjection;
 using DurabilityOverhaul.Behavior;
 using DurabilityOverhaul.MCM;
+using DurabilityOverhaul.Missions;
 using HarmonyLib;
-using MCM.Abstractions;
 using Helpers;
+using MCM.Abstractions;
+using MCM.Internal.Extensions;
 using System.Collections.Generic;
 using System.Text;
 using TaleWorlds.CampaignSystem;
@@ -15,8 +18,6 @@ using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.TwoDimension;
-using MCM.Internal.Extensions;
-using BUTR.DependencyInjection;
 
 
 namespace DurabilityOverhaul
@@ -63,6 +64,12 @@ namespace DurabilityOverhaul
             {
                 starter.AddBehavior(new ItemRosterElementDurabilityCampaignBehavior());
             }
+        }
+
+        public override void OnMissionBehaviorInitialize(Mission mission)
+        {
+            base.OnMissionBehaviorInitialize(mission);
+            mission.AddMissionBehavior(new MissionDurabilityHUDLogic());
         }
     }
 }

@@ -3,6 +3,7 @@ using HarmonyLib;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using TaleWorlds.CampaignSystem.Inventory;
 using TaleWorlds.CampaignSystem.ViewModelCollection;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Inventory;
 using TaleWorlds.Core.ViewModelCollection;
@@ -18,16 +19,23 @@ namespace DurabilityOverhaul.Patches
         {
             if (__instance == null) return;
 
-            var targetItem = (Traverse.Create(__instance).Field("_targetItem").GetValue() as ItemVM)?.ItemRosterElement;
+            var targetObj = Traverse.Create(__instance).Field("_targetItem").GetValue();
+            var targetItem = (targetObj as ItemVM)?.ItemRosterElement;
             var comparedItem = (Traverse.Create(__instance).Field("_comparedItem").GetValue() as ItemVM)?.ItemRosterElement;
 
             float tdv = -1, cdv = -1;
+            bool targetIsDurable = false, comparedIsDurable = false;
+
+            // Target: player if from right list (IsPlayerItem) or from player equipment slots (Battle/Civilian/Stealth). OtherInventory = store/loot → show "?".
+            bool targetIsPlayerOwned = __instance.IsPlayerItem
+                || (targetObj is SPItemVM spItem && InventoryLogic.IsEquipmentSide(spItem.InventorySide));
 
             if (targetItem.HasValue)
             {
                 var item = targetItem.Value;
                 bool idDurable = __instance.IsDurable();
-                bool isPlayerItem = __instance.IsPlayerItem || Helpers.GetInventory(false, true).Contains(item);
+                targetIsDurable = idDurable;
+                bool isPlayerItem = targetIsPlayerOwned;
                 if (idDurable)
                 {
                     if (isPlayerItem)
@@ -42,6 +50,7 @@ namespace DurabilityOverhaul.Patches
             {
                 var item = comparedItem.Value;
                 bool idDurable = __instance.IsDurable(true);
+                comparedIsDurable = idDurable;
                 bool isPlayerItem = Helpers.GetInventory().Contains(item);
                 if (idDurable)
                 {
@@ -53,8 +62,30 @@ namespace DurabilityOverhaul.Patches
                     cdv = isPlayerItem ? ((DurabilityKey)item).GetDurability() : -1;
                 }
             }
-            if (targetItem.HasValue) ApplyDurabilityLine(__instance.TargetItemProperties, tdv, true, GetColorFromComparison(CompareValues(tdv, cdv), comparedItem.HasValue));
-            if (comparedItem.HasValue) ApplyDurabilityLine(__instance.ComparedItemProperties, cdv, false, GetColorFromComparison(CompareValues(cdv, tdv), true));
+            // Durable items (weapons, shields, armor): show durability % for player items, "?" for store/loot. Non-durable: remove any stale line.
+            if (targetItem.HasValue)
+            {
+                if (targetIsDurable)
+                    ApplyDurabilityLine(__instance.TargetItemProperties, tdv, true, GetColorFromComparison(CompareValues(tdv, cdv), comparedItem.HasValue));
+                else
+                    RemoveDurabilityLine(__instance.TargetItemProperties);
+            }
+            if (comparedItem.HasValue)
+            {
+                if (comparedIsDurable)
+                    ApplyDurabilityLine(__instance.ComparedItemProperties, cdv, false, GetColorFromComparison(CompareValues(cdv, tdv), true));
+                else
+                    RemoveDurabilityLine(__instance.ComparedItemProperties);
+            }
+        }
+
+        private static void RemoveDurabilityLine(MBBindingList<ItemMenuTooltipPropertyVM> props)
+        {
+            if (props == null) return;
+            string definition = new TextObject("{=OLxoOWJ9IpfF}Durability:").ToString();
+            var existing = props.FirstOrDefault(p => p != null && p.DefinitionLabel == definition);
+            if (existing != null)
+                props.Remove(existing);
         }
 
         private static void ApplyDurabilityLine(MBBindingList<ItemMenuTooltipPropertyVM> props, float durabilityValue, bool showDefinition, Color? color)
@@ -67,6 +98,7 @@ namespace DurabilityOverhaul.Patches
             if (existing != null)
                 props.Remove(existing);
 
+            // Show value for player-owned durable items, "?" for durable items not in player inventory (store, loot)
             if (color.HasValue)
             {
                 props.Add(new ItemMenuTooltipPropertyVM(

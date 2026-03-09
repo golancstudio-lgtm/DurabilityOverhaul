@@ -64,20 +64,49 @@ namespace DurabilityOverhaul.Behavior
 
         public bool HasDurability(DurabilityKey item) => _itemRosterElementDurabilityValues.ContainsKey(item);
 
+        /// <summary>In battle: prefer a key with fromBattle==false (campaign); if none, use/register fromBattle==true so campaign can remove battle-only keys later.</summary>
+        public DurabilityKey GetOrCreateBattleDurabilityKey(ItemRosterElement ire)
+        {
+            var dkFalse = new DurabilityKey(ire, false);
+            if (HasDurability(dkFalse)) return dkFalse;
+            var dkTrue = new DurabilityKey(ire, true);
+            if (!HasDurability(dkTrue)) RegisterDurability(dkTrue);
+            return dkTrue;
+        }
+
+        /// <summary>True if the item is a weapon (including shield) or armor and should have durability.</summary>
         public bool IsDurable(object obj, bool comparedItem = false)
         {
             if (obj is ItemMenuVM imvm)
             {
                 var x = (Traverse.Create(obj).Field(comparedItem ? "_comparedItem" : "_targetItem").GetValue() as ItemVM)?.ItemRosterElement;
                 if (!x.HasValue) return false;
-                var ire = x.Value;
-                return ire.EquipmentElement.Item is not null && ire.EquipmentElement.Item.HasWeaponComponent && imvm.TargetItemProperties.Any(x => x.IsDamageProperty());
+                return IsItemDurable(x.Value.EquipmentElement.Item);
             }
-            else if (obj is ItemRosterElement ire) return ire.EquipmentElement.Item is not null && ire.EquipmentElement.Item.HasWeaponComponent;
-            else return false;
+            if (obj is ItemRosterElement ire)
+                return IsItemDurable(ire.EquipmentElement.Item);
+            return false;
         }
 
-        public void RemoveAllBattleElements() => _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Where(kvp => !kvp.Key.fromBattle).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+        private static bool IsItemDurable(ItemObject item)
+        {
+            if (item == null) return false;
+            if (item.HasWeaponComponent) return true; // weapons and shields
+            if (item.HasArmorComponent) return true;
+            return false;
+        }
+
+        /// <summary>Copy battle durability into campaign keys (so armor/shield damage persists), then remove all fromBattle keys.</summary>
+        public void RemoveAllBattleElements()
+        {
+            var battleEntries = _itemRosterElementDurabilityValues.Where(kvp => kvp.Key.fromBattle).ToList();
+            foreach (var kvp in battleEntries)
+            {
+                var dkCampaign = new DurabilityKey(kvp.Key.ire, false);
+                SetDurability(dkCampaign, kvp.Value);
+            }
+            _itemRosterElementDurabilityValues = _itemRosterElementDurabilityValues.Where(kvp => !kvp.Key.fromBattle).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+        }
 
         public void ValidateDurabilityInPlayerInventory(EquipmentElement ee)
         {
@@ -206,8 +235,8 @@ namespace DurabilityOverhaul.Behavior
         }
 
         /// <summary>
-        /// Registers durability for every durable weapon in the player's inventory that does not yet have an entry.
-        /// Call this when opening the repair dialog so newly added weapons are included in the count and repair options.
+        /// Registers durability for every durable item (weapons, shields, armor) in the player's inventory that does not yet have an entry.
+        /// Call this when opening the repair dialog so newly added items are included in the count and repair options.
         /// </summary>
         private void EnsureAllPlayerWeaponsHaveDurability()
         {
@@ -347,6 +376,7 @@ namespace DurabilityOverhaul.Behavior
             timeFromLastDecay += dt;
             if (timeFromLastDecay >= cooldown)
             {
+                EnsureAllPlayerWeaponsHaveDurability();
                 foreach (var key in _itemRosterElementDurabilityValues.Keys.ToList())
                     SetDurability(key, GetDurability(key) - MBRandom.RandomFloatRanged(0, maxDecay));
                 timeFromLastDecay = 0;

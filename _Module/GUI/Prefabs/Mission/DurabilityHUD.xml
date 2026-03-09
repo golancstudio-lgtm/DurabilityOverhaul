@@ -1,0 +1,9 @@
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Bottom" HorizontalAlignment="Right" MarginBottom="200" MarginRight="50" IsVisible="@IsVisible">
+      <Children>
+        <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Brush="MPHUD.TroopCount.Text" Text="@DurabilityText" FontSize="14"/>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>
