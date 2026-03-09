@@ -13,7 +13,9 @@ using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Settlements.Locations;
 using TaleWorlds.CampaignSystem.Settlements.Workshops;
+using TaleWorlds.CampaignSystem.ViewModelCollection.Inventory;
 using TaleWorlds.Core;
+using TaleWorlds.LinQuick;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ObjectSystem;
@@ -221,6 +223,21 @@ namespace DurabilityOverhaul
             }
             return (int)Math.Round(rtConsumed);
         }
+
+        public static bool IsDamageProperty(this ItemMenuTooltipPropertyVM propertyVM)
+        {
+            string
+                d = new TextObject("{=s31DnnAf}Damage").ToString(),
+                c = new TextObject("{=DU9SofaW}Cut").ToString(),
+                p = new TextObject("{=Umb8XsZH}Pierce").ToString(),
+                b = new TextObject("{=3syV6ymi}Blunt").ToString();
+            return 
+                propertyVM.DefinitionLabel.Contains(d) ||
+                propertyVM.ValueLabel.Contains(c) ||
+                propertyVM.ValueLabel.Contains(p) ||
+                propertyVM.ValueLabel.Contains(b);
+        }
+            
 
         public static bool InBattle =>
             Mission.Current != null &&

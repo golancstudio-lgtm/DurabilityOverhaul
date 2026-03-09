@@ -7,7 +7,7 @@
     <string id="OLxoOWJ9IpfF" text="Durability:" />
     <string id="rMfpMGWtsO9Y" text="No durability found to weapon!" />
     <string id="dOCfcyjRWyBh" text="No durability found to ranged weapon!&#10;Using 100% durability" />
-    <string id="wCr6o5QegDrl" text="Reduced durability by {REDUCED}" />
+    <string id="wCr6o5QegDrl" text="Durability reduced by {REDUCED}" />
     <string id="BPDUm5jzsGGC" text="Damage reduced from {ORIG_DAMAGE} to {NEW_DAMAGE}, {PERCENT}%" />
     <string id="9AAUXNoKemSy" text="Durability is at 100%! No damage reduction." />
     <string id="ANXbS3GxkPxn" text="There is nothing to repair in this option." />

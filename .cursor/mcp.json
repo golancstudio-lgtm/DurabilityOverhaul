@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "dnspy": {
+      "url": "http://127.0.0.1:3003/sse",
+      "description": "DnSpy MCP server for exploring .NET assemblies (e.g. Bannerlord DLLs). Listens on port 3003. Start dnSpy with the MCP extension first."
+    }
+  }
+}

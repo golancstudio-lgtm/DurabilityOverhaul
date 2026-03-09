@@ -16,8 +16,8 @@ namespace DurabilityOverhaul.Patches
     [HarmonyPatch(typeof(Mission), "RegisterBlow")]
     internal static class Mission_ApplyDurabilityReductionPatch
     {
-        private static float MinDamageMultiplier => DurabilityOverhaulSettings.Instance?.MinDamageAtZeroDurability ?? 0.50f;
-        private static float MaxDamageMultiplier => DurabilityOverhaulSettings.Instance?.MaxDamageAt100Durability ?? 1.00f;
+        private static float MinDamageMultiplier => DurabilityOverhaulSettingsAccess.MinDamageAtZeroDurability;
+        private static float MaxDamageMultiplier => DurabilityOverhaulSettingsAccess.MaxDamageAt100Durability;
 
         private static bool TryGetWeaponDurability(in MissionWeapon attackerWeapon, out float durability)
         {
@@ -66,7 +66,7 @@ namespace DurabilityOverhaul.Patches
             int origDamage = b.InflictedDamage;
             if (!TryGetWeaponDurability(attackerWeapon, out float weaponDurability))
             {
-                if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true && IsPlayerInvolved(attacker, victim))
+                if (DurabilityOverhaulSettingsAccess.ShowDebugMessages && IsPlayerInvolved(attacker, victim))
                     InformationManager.DisplayMessage(new InformationMessage(new TextObject("{=rMfpMGWtsO9Y}No durability found to weapon!").ToString()));
                 return;
             }
@@ -75,14 +75,14 @@ namespace DurabilityOverhaul.Patches
             {
                 if (!TryGetWeaponDurability(attacker.WieldedWeapon, out bowDurability))
                 {
-                    if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true && IsPlayerInvolved(attacker, victim))
+                    if (DurabilityOverhaulSettingsAccess.ShowDebugMessages && IsPlayerInvolved(attacker, victim))
                         InformationManager.DisplayMessage(new InformationMessage(new TextObject("{=dOCfcyjRWyBh}No durability found to ranged weapon!\nUsing 100% durability").ToString()));
                 }
             }
 
             b.InflictedDamage = ApplyWeaponDurabilityDamageScaling(b.InflictedDamage, weaponDurability * bowDurability / 100f);
 
-            if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true && IsPlayerInvolved(attacker, victim))
+            if (DurabilityOverhaulSettingsAccess.ShowDebugMessages && IsPlayerInvolved(attacker, victim))
             {
                 if (b.InflictedDamage < origDamage)
                 {
@@ -96,39 +96,30 @@ namespace DurabilityOverhaul.Patches
                     InformationManager.DisplayMessage(new InformationMessage(new TextObject("{=9AAUXNoKemSy}Durability is at 100%! No damage reduction.").ToString()));
             }
 
-            if (!attackerWeapon.IsEmpty && attackerWeapon.Item != null && DurabilityOverhaulSettings.Instance is not null)
+            if (!attackerWeapon.IsEmpty && attackerWeapon.Item != null)
             {
                 var ee = new EquipmentElement(attackerWeapon.Item, attackerWeapon.ItemModifier);
-                var ire = new ItemRosterElement(ee, 1);
-                if (ire.IsDurable())
-                {
-                    var dk = new DurabilityKey(ire, true);
-                    float reduced = MBRandom.RandomFloatRanged(0, DurabilityOverhaulSettings.Instance.CombatDecayPerHitMax);
-                    dk.SetDurability(MathF.Max(0f, dk.GetDurability() - reduced));
-                    if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true && IsPlayerInvolved(attacker, victim))
-                    {
-                        var msg = new TextObject("{=wCr6o5QegDrl}Durability reduced by {REDUCED}");
-                        msg.SetTextVariable("REDUCED", reduced.ToString("F1"));
-                        InformationManager.DisplayMessage(new InformationMessage(msg.ToString()));
-                    }
-                }
-                if (b.IsMissile && !attacker.WieldedWeapon.IsEmpty && attacker.WieldedWeapon.Item != null)
+                TryApplyCombatDecay(ee, attacker, victim);
+                if (b.IsMissile && !attacker.WieldedWeapon.IsEmpty && attacker.WieldedWeapon.Item != null && !attacker.WieldedWeapon.IsEqualTo(attackerWeapon))
                 {
                     var ee2 = new EquipmentElement(attacker.WieldedWeapon.Item, attacker.WieldedWeapon.ItemModifier);
-                    var ire2 = new ItemRosterElement(ee2, 1);
-                    if (ire2.IsDurable())
-                    {
-                        var dk2 = new DurabilityKey(ire2, true);
-                        float reduced2 = MBRandom.RandomFloatRanged(0, DurabilityOverhaulSettings.Instance.CombatDecayPerHitMax);
-                        dk2.SetDurability(MathF.Max(0f, dk2.GetDurability() - reduced2));
-                        if (DurabilityOverhaulSettings.Instance?.ShowDebugMessages == true && IsPlayerInvolved(attacker, victim))
-                        {
-                            var msg = new TextObject("{=wCr6o5QegDrl}Durability reduced by {REDUCED}");
-                            msg.SetTextVariable("REDUCED", reduced2.ToString("F1"));
-                            InformationManager.DisplayMessage(new InformationMessage(msg.ToString()));
-                        }
-                    }
+                    TryApplyCombatDecay(ee2, attacker, victim);
                 }
+            }
+        }
+
+        private static void TryApplyCombatDecay(EquipmentElement weaponElement, Agent attacker, Agent victim)
+        {
+            var ire = new ItemRosterElement(weaponElement, 1);
+            if (!ire.IsDurable()) return;
+            var dk = new DurabilityKey(ire, true);
+            float reduced = MBRandom.RandomFloatRanged(0, DurabilityOverhaulSettingsAccess.CombatDecayPerHitMax);
+            dk.SetDurability(MathF.Max(0f, dk.GetDurability() - reduced));
+            if (DurabilityOverhaulSettingsAccess.ShowDebugMessages && IsPlayerInvolved(attacker, victim))
+            {
+                var msg = new TextObject("{=wCr6o5QegDrl}Durability reduced by {REDUCED}");
+                msg.SetTextVariable("REDUCED", reduced.ToString("F1"));
+                InformationManager.DisplayMessage(new InformationMessage(msg.ToString()));
             }
         }
     }
