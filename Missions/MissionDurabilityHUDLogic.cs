@@ -105,6 +105,18 @@ namespace DurabilityOverhaul.Missions
                 _viewModel.IsVisible = false;
                 return;
             }
+
+            // Reset per-slot durability values before rebuilding them
+            _viewModel.HelmetDurability = "";
+            _viewModel.ShouldersDurability = "";
+            _viewModel.TorsoDurability = "";
+            _viewModel.ArmsDurability = "";
+            _viewModel.LegsDurability = "";
+            _viewModel.WeaponDurability = "";
+            _viewModel.ShieldDurability = "";
+            _viewModel.MountArmorDurability = "";
+            _viewModel.IsWeaponMelee = true;
+
             var agent = Mission.MainAgent;
             var parts = new List<string>();
             var behavior = ItemRosterElementDurabilityExtensions.Behavior;
@@ -117,8 +129,12 @@ namespace DurabilityOverhaul.Missions
             var wielded = agent.WieldedWeapon;
             if (!wielded.IsEmpty && wielded.Item != null)
             {
+                _viewModel.IsWeaponMelee = !IsRangedWeapon(wielded.Item);
                 if (TryGetDurability(new EquipmentElement(wielded.Item, wielded.ItemModifier), out float d))
+                {
                     parts.Add($"{wielded.GetModifiedItemName()} : {MathF.Round(d)}%");
+                    _viewModel.WeaponDurability = $"{MathF.Round(d)}%";
+                }
             }
             // Shield
             int shieldSlot = Patches.CombatDurabilityHelpers.GetShieldSlotIndex(agent);
@@ -127,14 +143,55 @@ namespace DurabilityOverhaul.Missions
                 var mw = agent.Equipment[(EquipmentIndex)shieldSlot];
                 if (!mw.IsEmpty && mw.Item != null &&
                     TryGetDurability(new EquipmentElement(mw.Item, mw.ItemModifier), out float sd))
+                {
                     parts.Add($"{mw.GetModifiedItemName()} : {MathF.Round(sd)}%");
+                    _viewModel.ShieldDurability = $"{MathF.Round(sd)}%";
+                }
             }
             // Body armor (most relevant in combat)
             if (agent.SpawnEquipment != null)
             {
+                var head = agent.SpawnEquipment[EquipmentIndex.Head];
+                if (head.Item != null && TryGetDurability(head, out float hd))
+                {
+                    parts.Add($"{head.GetModifiedItemName()} : {MathF.Round(hd)}%");
+                    _viewModel.HelmetDurability = $"{MathF.Round(hd)}%";
+                }
+
+                var cape = agent.SpawnEquipment[EquipmentIndex.Cape];
+                if (cape.Item != null && TryGetDurability(cape, out float cd))
+                {
+                    parts.Add($"{cape.GetModifiedItemName()} : {MathF.Round(cd)}%");
+                    _viewModel.ShouldersDurability = $"{MathF.Round(cd)}%";
+                }
+
                 var body = agent.SpawnEquipment[EquipmentIndex.Body];
                 if (body.Item != null && TryGetDurability(body, out float bd))
+                {
                     parts.Add($"{body.GetModifiedItemName()} : {MathF.Round(bd)}%");
+                    _viewModel.TorsoDurability = $"{MathF.Round(bd)}%";
+                }
+
+                var gloves = agent.SpawnEquipment[EquipmentIndex.Gloves];
+                if (gloves.Item != null && TryGetDurability(gloves, out float gd))
+                {
+                    parts.Add($"{gloves.GetModifiedItemName()} : {MathF.Round(gd)}%");
+                    _viewModel.ArmsDurability = $"{MathF.Round(gd)}%";
+                }
+
+                var legs = agent.SpawnEquipment[EquipmentIndex.Leg];
+                if (legs.Item != null && TryGetDurability(legs, out float ld))
+                {
+                    parts.Add($"{legs.GetModifiedItemName()} : {MathF.Round(ld)}%");
+                    _viewModel.LegsDurability = $"{MathF.Round(ld)}%";
+                }
+
+                var mountArmor = agent.SpawnEquipment[EquipmentIndex.HorseHarness];
+                if (mountArmor.Item != null && TryGetDurability(mountArmor, out float had))
+                {
+                    parts.Add($"{mountArmor.GetModifiedItemName()} : {MathF.Round(had)}%");
+                    _viewModel.MountArmorDurability = $"{MathF.Round(had)}%";
+                }
             }
             if (parts.Count == 0)
             {
@@ -154,6 +211,12 @@ namespace DurabilityOverhaul.Missions
             var dk = ItemRosterElementDurabilityExtensions.GetOrCreateBattleDurabilityKey(ire);
             durability = dk.GetDurability();
             return durability >= 0f;
+        }
+
+        /// <summary>Returns true if the item is a ranged weapon (bow, crossbow, throwing, etc.).</summary>
+        private static bool IsRangedWeapon(ItemObject item)
+        {
+            return item?.WeaponComponent?.PrimaryWeapon?.IsRangedWeapon ?? false;
         }
     }
 }

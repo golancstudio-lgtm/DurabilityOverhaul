@@ -2,7 +2,12 @@
 <SpriteData>
   <SpriteCategories>
     <SpriteCategory>
-      <Name>ui_repairtoken</Name>
+      <Name>ui_durabilityicons</Name>
+      <SpriteSheetCount>1</SpriteSheetCount>
+      <SpriteSheetSize ID="1" Width="2048" Height="256" />
+    </SpriteCategory>
+    <SpriteCategory>
+      <Name>ui_reapirtoken</Name>
       <SpriteSheetCount>1</SpriteSheetCount>
       <SpriteSheetSize ID="1" Width="256" Height="256" />
     </SpriteCategory>
@@ -10,15 +15,119 @@
   <SpriteParts>
     <SpritePart>
       <SheetID>1</SheetID>
+      <Name>arms_icon</Name>
+      <Width>128</Width>
+      <Height>128</Height>
+      <SheetX>4</SheetX>
+      <SheetY>4</SheetY>
+      <CategoryName>ui_durabilityicons</CategoryName>
+    </SpritePart>
+    <SpritePart>
+      <SheetID>1</SheetID>
+      <Name>harness_icon</Name>
+      <Width>128</Width>
+      <Height>128</Height>
+      <SheetX>140</SheetX>
+      <SheetY>4</SheetY>
+      <CategoryName>ui_durabilityicons</CategoryName>
+    </SpritePart>
+    <SpritePart>
+      <SheetID>1</SheetID>
+      <Name>helmet_icon</Name>
+      <Width>128</Width>
+      <Height>128</Height>
+      <SheetX>276</SheetX>
+      <SheetY>4</SheetY>
+      <CategoryName>ui_durabilityicons</CategoryName>
+    </SpritePart>
+    <SpritePart>
+      <SheetID>1</SheetID>
+      <Name>legs_icon</Name>
+      <Width>128</Width>
+      <Height>128</Height>
+      <SheetX>412</SheetX>
+      <SheetY>4</SheetY>
+      <CategoryName>ui_durabilityicons</CategoryName>
+    </SpritePart>
+    <SpritePart>
+      <SheetID>1</SheetID>
+      <Name>shield_icon</Name>
+      <Width>128</Width>
+      <Height>128</Height>
+      <SheetX>548</SheetX>
+      <SheetY>4</SheetY>
+      <CategoryName>ui_durabilityicons</CategoryName>
+    </SpritePart>
+    <SpritePart>
+      <SheetID>1</SheetID>
+      <Name>shoulders_icon</Name>
+      <Width>128</Width>
+      <Height>128</Height>
+      <SheetX>684</SheetX>
+      <SheetY>4</SheetY>
+      <CategoryName>ui_durabilityicons</CategoryName>
+    </SpritePart>
+    <SpritePart>
+      <SheetID>1</SheetID>
+      <Name>torso_icon</Name>
+      <Width>128</Width>
+      <Height>128</Height>
+      <SheetX>820</SheetX>
+      <SheetY>4</SheetY>
+      <CategoryName>ui_durabilityicons</CategoryName>
+    </SpritePart>
+    <SpritePart>
+      <SheetID>1</SheetID>
+      <Name>weapon_icon</Name>
+      <Width>128</Width>
+      <Height>128</Height>
+      <SheetX>956</SheetX>
+      <SheetY>4</SheetY>
+      <CategoryName>ui_durabilityicons</CategoryName>
+    </SpritePart>
+    <SpritePart>
+      <SheetID>1</SheetID>
       <Name>repairtoken_icon</Name>
       <Width>128</Width>
       <Height>128</Height>
       <SheetX>4</SheetX>
       <SheetY>4</SheetY>
-      <CategoryName>ui_repairtoken</CategoryName>
+      <CategoryName>ui_reapirtoken</CategoryName>
     </SpritePart>
   </SpriteParts>
   <Sprites>
+    <GenericSprite>
+      <Name>arms_icon</Name>
+      <SpritePartName>arms_icon</SpritePartName>
+    </GenericSprite>
+    <GenericSprite>
+      <Name>harness_icon</Name>
+      <SpritePartName>harness_icon</SpritePartName>
+    </GenericSprite>
+    <GenericSprite>
+      <Name>helmet_icon</Name>
+      <SpritePartName>helmet_icon</SpritePartName>
+    </GenericSprite>
+    <GenericSprite>
+      <Name>legs_icon</Name>
+      <SpritePartName>legs_icon</SpritePartName>
+    </GenericSprite>
+    <GenericSprite>
+      <Name>shield_icon</Name>
+      <SpritePartName>shield_icon</SpritePartName>
+    </GenericSprite>
+    <GenericSprite>
+      <Name>shoulders_icon</Name>
+      <SpritePartName>shoulders_icon</SpritePartName>
+    </GenericSprite>
+    <GenericSprite>
+      <Name>torso_icon</Name>
+      <SpritePartName>torso_icon</SpritePartName>
+    </GenericSprite>
+    <GenericSprite>
+      <Name>weapon_icon</Name>
+      <SpritePartName>weapon_icon</SpritePartName>
+    </GenericSprite>
     <GenericSprite>
       <Name>repairtoken_icon</Name>
       <SpritePartName>repairtoken_icon</SpritePartName>

@@ -45,7 +45,7 @@ namespace DurabilityOverhaul
 
 
 
-            var uiExtender = new UIExtender("DurabilityOverhaul");
+            var uiExtender = Bannerlord.UIExtenderEx.UIExtender.Create("DurabilityOverhaul");
             uiExtender.Register(typeof(SubModule).Assembly);
             uiExtender.Enable();
 
@@ -53,8 +53,11 @@ namespace DurabilityOverhaul
             var resourceContext = UIResourceManager.ResourceContext;
             var resourceDepot = UIResourceManager.ResourceDepot;
 
-            SpriteCategory _category = spriteData.SpriteCategories["ui_repairtoken"]; // select which category to load, put your category name here
-            _category.Load(resourceContext, resourceDepot); // load the selected category
+            SpriteCategory
+                _category_repairtoken = spriteData.SpriteCategories["ui_reapirtoken"],
+                _category_durabilityicons = spriteData.SpriteCategories["ui_durabilityicons"]; 
+            _category_repairtoken.Load(resourceContext, resourceDepot);
+            _category_durabilityicons.Load(resourceContext, resourceDepot);
 
         }
 
