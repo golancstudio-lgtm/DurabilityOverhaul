@@ -2,7 +2,7 @@
 <Module>
   <Id value="DurabilityOverhaul" />
   <Name value="DurabilityOverhaul" />
-  <Version value="v1.0.0.2" />
+  <Version value="v1.0.1.0" />
   <DefaultModule value="false" />
   <ModuleCategory value="Singleplayer"/>
   <ModuleType value="Community" />
