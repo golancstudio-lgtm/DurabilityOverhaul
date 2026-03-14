@@ -37,15 +37,18 @@ namespace DurabilityOverhaul.Patches
             return TryGetDurability(new EquipmentElement(attackerWeapon.Item, attackerWeapon.ItemModifier), out durability);
         }
 
+        /// <summary>
+        /// Scale damage by durability: inverse=false → 100% gives Max, 0% gives Min; inverse=true → 100% gives Min, 0% gives Max.
+        /// </summary>
         private static int ApplyDurabilityDamageScaling(int rawDamage, float durability, bool inverse = false)
         {
             if (rawDamage <= 0) return rawDamage;
             float durabilityNorm = MathF.Clamp(durability, 0f, 100f) / 100f;
             float minMult = MinDamageMultiplier;
             float maxMult = MaxDamageMultiplier;
-            float slope = maxMult - minMult;
-            float mult = minMult + slope * durabilityNorm;
-            if (inverse) mult = 2f - mult; // for shield/armor: low durability = more damage
+            float mult = !inverse
+                ? maxMult + (minMult - maxMult) * durabilityNorm   // shield/armor: high durability → less damage (Min)
+                : minMult + (maxMult - minMult) * durabilityNorm;  // weapon: high durability → full damage (Max)
             int scaled = (int)MathF.Round(rawDamage * mult);
             return scaled < 0 ? 0 : scaled;
         }
@@ -57,7 +60,9 @@ namespace DurabilityOverhaul.Patches
             victim?.RiderAgent?.IsMainAgent == true;
 
         /// <summary>
-        /// Prefix: scale blow damage by attacker weapon durability; if blocked by shield, scale by victim shield durability; if body hit, scale by victim armor durability. Apply decay to all involved items.
+        /// Prefix: On blocked — scale damage to shield by weapon then shield durability; decay weapon and shield.
+        /// On not blocked — scale damage to victim by weapon then armor durability; decay weapon and armor.
+        /// Ranged: weapon durability for scaling = weaponDurability * bowDurability / 100f.
         /// </summary>
         static void Prefix(Agent attacker, Agent victim, ref Blow b, ref AttackCollisionData collisionData, ref MissionWeapon attackerWeapon)
         {
@@ -65,24 +70,22 @@ namespace DurabilityOverhaul.Patches
 
             int origDamage = b.InflictedDamage;
 
-            // 1) Attacker weapon durability (existing)
             if (!TryGetWeaponDurability(attackerWeapon, out float weaponDurability))
             {
                 if (DurabilityOverhaulSettingsAccess.ShowDebugMessages && IsPlayerInvolved(attacker, victim))
                     InformationManager.DisplayMessage(new InformationMessage(new TextObject("{=rMfpMGWtsO9Y}No durability found to weapon!").ToString()));
                 return;
             }
-            float bowDurability = 100f;
-            if (b.IsMissile && attacker != null && !attacker.WieldedWeapon.IsEmpty)
-                TryGetWeaponDurability(attacker.WieldedWeapon, out bowDurability);
 
-            b.InflictedDamage = ApplyDurabilityDamageScaling(b.InflictedDamage, weaponDurability * bowDurability / 100f, inverse: false);
-            if (collisionData.InflictedDamage > 0)
-                collisionData.InflictedDamage = ApplyDurabilityDamageScaling(collisionData.InflictedDamage, weaponDurability * bowDurability / 100f, inverse: false);
+            // Ranged: effective weapon durability = weapon * bow / 100; melee: use weapon only
+            float effectiveWeaponDurability = weaponDurability;
+            if (b.IsMissile && attacker != null && !attacker.WieldedWeapon.IsEmpty && TryGetWeaponDurability(attacker.WieldedWeapon, out float bowDurability))
+                effectiveWeaponDurability = weaponDurability * bowDurability / 100f;
 
-            // 2) Victim shield: if block with shield, scale damage by shield durability (low durability = more damage gets through) and decay shield
             if (victim != null && collisionData.AttackBlockedWithShield)
             {
+                // On blocked: (a) reduce weapon durability, (b) reduce shield durability, (c) scale damage to shield by weapon then shield
+                int damage = ApplyDurabilityDamageScaling(origDamage, effectiveWeaponDurability, inverse: false);
                 int shieldSlot = CombatDurabilityHelpers.GetShieldSlotIndex(victim);
                 if (shieldSlot >= 0)
                 {
@@ -90,31 +93,42 @@ namespace DurabilityOverhaul.Patches
                     if (!shieldWeapon.IsEmpty && shieldWeapon.Item != null &&
                         TryGetDurability(new EquipmentElement(shieldWeapon.Item, shieldWeapon.ItemModifier), out float shieldDurability))
                     {
-                        b.InflictedDamage = ApplyDurabilityDamageScaling(b.InflictedDamage, shieldDurability, inverse: true);
-                        if (collisionData.InflictedDamage > 0)
-                            collisionData.InflictedDamage = ApplyDurabilityDamageScaling(collisionData.InflictedDamage, shieldDurability, inverse: true);
+                        damage = ApplyDurabilityDamageScaling(damage, shieldDurability, inverse: true);
                         var shieldEe = new EquipmentElement(shieldWeapon.Item, shieldWeapon.ItemModifier);
                         TryApplyCombatDecay(shieldEe, attacker!, victim!);
                     }
                 }
-            }
+                b.InflictedDamage = damage;
+                if (collisionData.InflictedDamage > 0) collisionData.InflictedDamage = damage;
 
-            // 3) Victim armor: if body hit, scale damage by armor slot durability and decay that armor
-            if (victim != null && victim.SpawnEquipment != null && collisionData.VictimHitBodyPart != BoneBodyPartType.None)
+                TryApplyWeaponDecay(attacker!, victim!, attackerWeapon, b.IsMissile);
+            }
+            else if (victim != null && victim.SpawnEquipment != null && collisionData.VictimHitBodyPart != BoneBodyPartType.None)
             {
+                // On not blocked: (a) reduce weapon durability, (b) reduce armor durability, (c) scale damage to victim by weapon then armor
+                int damage = ApplyDurabilityDamageScaling(origDamage, effectiveWeaponDurability, inverse: false);
                 var armorSlot = CombatDurabilityHelpers.BodyPartToArmorSlot(collisionData.VictimHitBodyPart);
                 if (armorSlot != EquipmentIndex.None)
                 {
                     var armorEe = victim.SpawnEquipment[armorSlot];
-                    if (armorEe.Item != null &&
-                        TryGetDurability(armorEe, out float armorDurability))
+                    if (armorEe.Item != null && TryGetDurability(armorEe, out float armorDurability))
                     {
-                        b.InflictedDamage = ApplyDurabilityDamageScaling(b.InflictedDamage, armorDurability, inverse: true);
-                        if (collisionData.InflictedDamage > 0)
-                            collisionData.InflictedDamage = ApplyDurabilityDamageScaling(collisionData.InflictedDamage, armorDurability, inverse: true);
+                        damage = ApplyDurabilityDamageScaling(damage, armorDurability, inverse: true);
                         TryApplyCombatDecay(armorEe, attacker!, victim!);
                     }
                 }
+                b.InflictedDamage = damage;
+                if (collisionData.InflictedDamage > 0) collisionData.InflictedDamage = damage;
+
+                TryApplyWeaponDecay(attacker!, victim!, attackerWeapon, b.IsMissile);
+            }
+            else
+            {
+                // No victim or no body part: scale by weapon only and decay weapon
+                int damage = ApplyDurabilityDamageScaling(origDamage, effectiveWeaponDurability, inverse: false);
+                b.InflictedDamage = damage;
+                if (collisionData.InflictedDamage > 0) collisionData.InflictedDamage = damage;
+                TryApplyWeaponDecay(attacker!, victim!, attackerWeapon, b.IsMissile);
             }
 
             if (DurabilityOverhaulSettingsAccess.ShowDebugMessages && IsPlayerInvolved(attacker!, victim!) && b.InflictedDamage != origDamage)
@@ -124,14 +138,14 @@ namespace DurabilityOverhaul.Patches
                 msg.SetTextVariable("NEW_DAMAGE", b.InflictedDamage);
                 InformationManager.DisplayMessage(new InformationMessage(msg.ToString()));
             }
+        }
 
-            // Attacker weapon decay
-            if (!attackerWeapon.IsEmpty && attackerWeapon.Item != null)
-            {
-                TryApplyCombatDecay(new EquipmentElement(attackerWeapon.Item, attackerWeapon.ItemModifier), attacker!, victim!);
-                if (b.IsMissile && attacker != null && !attacker.WieldedWeapon.IsEmpty && attacker.WieldedWeapon.Item != null && !attacker.WieldedWeapon.IsEqualTo(attackerWeapon))
-                    TryApplyCombatDecay(new EquipmentElement(attacker.WieldedWeapon.Item, attacker.WieldedWeapon.ItemModifier), attacker, victim!);
-            }
+        private static void TryApplyWeaponDecay(Agent attacker, Agent victim, in MissionWeapon attackerWeapon, bool isMissile)
+        {
+            if (attackerWeapon.IsEmpty || attackerWeapon.Item == null) return;
+            TryApplyCombatDecay(new EquipmentElement(attackerWeapon.Item, attackerWeapon.ItemModifier), attacker, victim);
+            if (isMissile && attacker != null && !attacker.WieldedWeapon.IsEmpty && attacker.WieldedWeapon.Item != null && !attacker.WieldedWeapon.IsEqualTo(attackerWeapon))
+                TryApplyCombatDecay(new EquipmentElement(attacker.WieldedWeapon.Item, attacker.WieldedWeapon.ItemModifier), attacker, victim);
         }
 
         private static void TryApplyCombatDecay(EquipmentElement element, Agent attacker, Agent victim)

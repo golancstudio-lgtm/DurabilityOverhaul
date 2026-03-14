@@ -7,7 +7,7 @@ Summary of **implemented features**, **community feedback**, **roadmap**, and **
 ## Table of contents
 
 1. [Implemented features](#1-implemented-features) — Core system, combat, UI, repair, MCM  
-2. [Version history](#version-history) — v1.0.0.1 & v1.0.0.2 additions  
+2. [Version history](#version-history) — v1.0.0.1 … v1.0.1.1  
 3. [Community feedback](#2-community-feedback-nexus-posts) — Nexus posts and takeaways  
 4. [Roadmap](#3-roadmap-for-next-versions) — Committed, high priority, content, UX, technical  
 5. [Bugs](#4-bugs-tracking--solution-version) — Known issues and fixes  
@@ -37,7 +37,7 @@ Summary of **implemented features**, **community feedback**, **roadmap**, and **
 
 - **Inventory tooltip** — “Durability: X%” and effective damage in parentheses for durable weapons (`ItemMenuVM_AddDurabilityTooltipPatch`).
 - **Equipped gear durability** — In the inventory screen, main hero’s equipped slots (head, cloak, torso, gloves, boots, mount, harness, weapons, banner) show a durability `%` when the item is durable. *Added v1.0.1.0.*
-- **In-battle durability HUD** — Gauntlet HUD shows current durability for main agent’s weapon, shield, and body armor during missions; refreshes on hits and weapon switches and hides when not relevant. *Added v1.0.1.0.*
+- **In-battle durability HUD** — Gauntlet HUD shows current durability for main agent’s weapon, shield, and body armor during missions via **icons** (replaced text in v1.0.1.1); refreshes on hits and weapon switches and hides when not relevant. *Added v1.0.1.0; icons v1.0.1.1.*
 - **Warehouse repair tokens (RT)** — In smithy workshop warehouse screen, total RT shown in left panel (gold number + icon). `InventoryVMMixin`; prefab `WarehouseRepairMaterialsValueContainer`.
 
 ### 1.4 Repair
@@ -70,6 +70,7 @@ Settings from `DurabilityOverhaulSettings.Instance`; most options no restart.
 | **v1.0.0.1** | Localization & MCM for new strings. Combat debug messages option in MCM; **off by default**. |
 | **v1.0.0.2** | **Fixes:** Duplicate key on load (fromBattle + duplicate-key check in RestoreData). IsDurable null (safeguard: if ItemObject null → return false). **Features:** Combat decay on hit (CombatDecayPerHitMax). Ranged uses bow + missile durability (multiplicative). Combat log only when debug on and **player or rider** is involved. Repair at blacksmith (higher cost). |
 | **v1.0.1.0** | **Features:** Armor & shield durability in core system; armor/shield damage scaling and decay in combat; repair options now clearly apply to all durable gear; inventory equipped-slot durability and in-battle durability HUD; documented per-location repair cost multipliers and smarter warehouse material usage. **Docs:** Roadmap updated to reflect implemented armor/shield systems and existing behavior. |
+| **v1.0.1.1** | **UI:** Replaced text-based in-battle durability HUD with **icon-based** display for weapon, shield, and body armor durability. |
 
 ---
 
