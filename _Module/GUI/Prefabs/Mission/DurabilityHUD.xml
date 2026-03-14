@@ -1,60 +1,60 @@
 <Prefab>
-  <Window>
-    <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Bottom" HorizontalAlignment="Right" MarginBottom="200" MarginRight="50" IsVisible="@IsVisible">
-      <Children>
-        <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
-          <Children>
-            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
-              <Children>
-                <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="weapon_icon"/>
-                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@WeaponDurability" FontSize="14" />
-              </Children>
-            </ListPanel>
-            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
-              <Children>
-                <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="shield_icon"/>
-                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@ShieldDurability" FontSize="14" />
-              </Children>
-            </ListPanel>
-            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
-              <Children>
-                <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="torso_icon"/>
-                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@TorsoDurability" FontSize="14" />
-              </Children>
-            </ListPanel>
-            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
-              <Children>
-                <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="helmet_icon"/>
-                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@HelmetDurability" FontSize="14" />
-              </Children>
-            </ListPanel>
-            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
-              <Children>
-                <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="shoulders_icon"/>
-                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@ShouldersDurability" FontSize="14" />
-              </Children>
-            </ListPanel>
-            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
-              <Children>
-                <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="arms_icon"/>
-                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@ArmsDurability" FontSize="14" />
-              </Children>
-            </ListPanel>
-            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
-              <Children>
-                <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="legs_icon"/>
-                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@LegsDurability" FontSize="14" />
-              </Children>
-            </ListPanel>
-            <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
-              <Children>
-                <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="harness_icon"/>
-                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="48" SuggestedHeight="48" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@MountArmorDurability" FontSize="14" />
-              </Children>
-            </ListPanel>
-          </Children>
-        </ListPanel>
-      </Children>
-    </Widget>
-  </Window>
+	<Window>
+		<Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Bottom" HorizontalAlignment="Right" MarginBottom="200" MarginRight="50" IsVisible="@IsVisible">
+			<Children>
+			<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+				<Children>
+					<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
+						<Children>
+							<ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@WeaponIconHeight" SuggestedHeight="@WeaponIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="@WeaponSprite"/>
+							<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@WeaponIconHeight" SuggestedHeight="@WeaponIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@WeaponDurability" FontSize="14" />
+						</Children>
+					</ListPanel>
+					<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
+						<Children>
+							<ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@ShieldIconHeight" SuggestedHeight="@ShieldIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="@ShieldSprite"/>
+							<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@ShieldIconHeight" SuggestedHeight="@ShieldIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@ShieldDurability" FontSize="14" />
+						</Children>
+					</ListPanel>
+					<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
+						<Children>
+							<ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@TorsoIconHeight" SuggestedHeight="@TorsoIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="@TorsoSprite"/>
+							<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@TorsoIconHeight" SuggestedHeight="@TorsoIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@TorsoDurability" FontSize="14" />
+						</Children>
+					</ListPanel>
+					<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
+						<Children>
+							<ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@HelmetIconHeight" SuggestedHeight="@HelmetIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="@HelmetSprite"/>
+							<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@HelmetIconHeight" SuggestedHeight="@HelmetIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@HelmetDurability" FontSize="14" />
+						</Children>
+					</ListPanel>
+					<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
+						<Children>
+							<ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@ShouldersIconHeight" SuggestedHeight="@ShouldersIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="@ShouldersSprite"/>
+							<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@ShouldersIconHeight" SuggestedHeight="@ShouldersIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@ShouldersDurability" FontSize="14" />
+						</Children>
+					</ListPanel>
+					<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
+						<Children>
+							<ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@ArmsIconHeight" SuggestedHeight="@ArmsIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="@ArmsSprite"/>
+							<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@ArmsIconHeight" SuggestedHeight="@ArmsIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@ArmsDurability" FontSize="14" />
+						</Children>
+					</ListPanel>
+					<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
+						<Children>
+							<ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@LegsIconHeight" SuggestedHeight="@LegsIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="@LegsSprite"/>
+							<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@LegsIconHeight" SuggestedHeight="@LegsIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@LegsDurability" FontSize="14" />
+						</Children>
+					</ListPanel>
+					<ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" SuggestedHeight="50" StackLayout.LayoutMethod="HorizontalRightToLeft">
+						<Children>
+							<ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@MountArmorIconHeight" SuggestedHeight="@MountArmorIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Sprite="@MountArmorSprite"/>
+							<TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@MountArmorIconHeight" SuggestedHeight="@MountArmorIconHeight" VerticalAlignment="Center" HorizontalAlignment="Right" Brush="MPHUD.TroopCount.Text" Text="@MountArmorDurability" FontSize="14" />
+						</Children>
+					</ListPanel>
+				</Children>
+			</ListPanel>
+			</Children>
+		</Widget>
+	</Window>
 </Prefab>

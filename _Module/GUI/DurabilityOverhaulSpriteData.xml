@@ -24,7 +24,7 @@
     </SpritePart>
     <SpritePart>
       <SheetID>1</SheetID>
-      <Name>harness_icon</Name>
+      <Name>bow_icon</Name>
       <Width>128</Width>
       <Height>128</Height>
       <SheetX>140</SheetX>
@@ -33,7 +33,7 @@
     </SpritePart>
     <SpritePart>
       <SheetID>1</SheetID>
-      <Name>helmet_icon</Name>
+      <Name>harness_icon</Name>
       <Width>128</Width>
       <Height>128</Height>
       <SheetX>276</SheetX>
@@ -42,7 +42,7 @@
     </SpritePart>
     <SpritePart>
       <SheetID>1</SheetID>
-      <Name>legs_icon</Name>
+      <Name>helmet_icon</Name>
       <Width>128</Width>
       <Height>128</Height>
       <SheetX>412</SheetX>
@@ -51,7 +51,7 @@
     </SpritePart>
     <SpritePart>
       <SheetID>1</SheetID>
-      <Name>shield_icon</Name>
+      <Name>legs_icon</Name>
       <Width>128</Width>
       <Height>128</Height>
       <SheetX>548</SheetX>
@@ -60,7 +60,7 @@
     </SpritePart>
     <SpritePart>
       <SheetID>1</SheetID>
-      <Name>shoulders_icon</Name>
+      <Name>shield_icon</Name>
       <Width>128</Width>
       <Height>128</Height>
       <SheetX>684</SheetX>
@@ -69,7 +69,7 @@
     </SpritePart>
     <SpritePart>
       <SheetID>1</SheetID>
-      <Name>torso_icon</Name>
+      <Name>shoulders_icon</Name>
       <Width>128</Width>
       <Height>128</Height>
       <SheetX>820</SheetX>
@@ -78,10 +78,19 @@
     </SpritePart>
     <SpritePart>
       <SheetID>1</SheetID>
-      <Name>weapon_icon</Name>
+      <Name>torso_icon</Name>
       <Width>128</Width>
       <Height>128</Height>
       <SheetX>956</SheetX>
+      <SheetY>4</SheetY>
+      <CategoryName>ui_durabilityicons</CategoryName>
+    </SpritePart>
+    <SpritePart>
+      <SheetID>1</SheetID>
+      <Name>weapon_icon</Name>
+      <Width>128</Width>
+      <Height>128</Height>
+      <SheetX>1092</SheetX>
       <SheetY>4</SheetY>
       <CategoryName>ui_durabilityicons</CategoryName>
     </SpritePart>
@@ -99,6 +108,10 @@
     <GenericSprite>
       <Name>arms_icon</Name>
       <SpritePartName>arms_icon</SpritePartName>
+    </GenericSprite>
+    <GenericSprite>
+      <Name>bow_icon</Name>
+      <SpritePartName>bow_icon</SpritePartName>
     </GenericSprite>
     <GenericSprite>
       <Name>harness_icon</Name>

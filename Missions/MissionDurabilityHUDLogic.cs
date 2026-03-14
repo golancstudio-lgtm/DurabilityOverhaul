@@ -115,7 +115,14 @@ namespace DurabilityOverhaul.Missions
             _viewModel.WeaponDurability = "";
             _viewModel.ShieldDurability = "";
             _viewModel.MountArmorDurability = "";
-            _viewModel.IsWeaponMelee = true;
+            _viewModel.WeaponSprite = "";
+            _viewModel.ShieldSprite = "";
+            _viewModel.HelmetSprite = "";
+            _viewModel.ShouldersSprite = "";
+            _viewModel.TorsoSprite = "";
+            _viewModel.ArmsSprite = "";
+            _viewModel.LegsSprite = "";
+            _viewModel.MountArmorSprite = "";
 
             var agent = Mission.MainAgent;
             var parts = new List<string>();
@@ -129,7 +136,8 @@ namespace DurabilityOverhaul.Missions
             var wielded = agent.WieldedWeapon;
             if (!wielded.IsEmpty && wielded.Item != null)
             {
-                _viewModel.IsWeaponMelee = !IsRangedWeapon(wielded.Item);
+                bool ranged = IsRangedWeapon(wielded.Item);
+                _viewModel.WeaponSprite = ranged ? "bow_icon" : "weapon_icon";
                 if (TryGetDurability(new EquipmentElement(wielded.Item, wielded.ItemModifier), out float d))
                 {
                     parts.Add($"{wielded.GetModifiedItemName()} : {MathF.Round(d)}%");
@@ -140,6 +148,7 @@ namespace DurabilityOverhaul.Missions
             int shieldSlot = Patches.CombatDurabilityHelpers.GetShieldSlotIndex(agent);
             if (shieldSlot >= 0)
             {
+                _viewModel.ShieldSprite = "shield_icon";
                 var mw = agent.Equipment[(EquipmentIndex)shieldSlot];
                 if (!mw.IsEmpty && mw.Item != null &&
                     TryGetDurability(new EquipmentElement(mw.Item, mw.ItemModifier), out float sd))
@@ -154,6 +163,7 @@ namespace DurabilityOverhaul.Missions
                 var head = agent.SpawnEquipment[EquipmentIndex.Head];
                 if (head.Item != null && TryGetDurability(head, out float hd))
                 {
+                    _viewModel.HelmetSprite = "helmet_icon";
                     parts.Add($"{head.GetModifiedItemName()} : {MathF.Round(hd)}%");
                     _viewModel.HelmetDurability = $"{MathF.Round(hd)}%";
                 }
@@ -161,6 +171,7 @@ namespace DurabilityOverhaul.Missions
                 var cape = agent.SpawnEquipment[EquipmentIndex.Cape];
                 if (cape.Item != null && TryGetDurability(cape, out float cd))
                 {
+                    _viewModel.ShouldersSprite = "shoulders_icon";
                     parts.Add($"{cape.GetModifiedItemName()} : {MathF.Round(cd)}%");
                     _viewModel.ShouldersDurability = $"{MathF.Round(cd)}%";
                 }
@@ -168,6 +179,7 @@ namespace DurabilityOverhaul.Missions
                 var body = agent.SpawnEquipment[EquipmentIndex.Body];
                 if (body.Item != null && TryGetDurability(body, out float bd))
                 {
+                    _viewModel.TorsoSprite = "torso_icon";
                     parts.Add($"{body.GetModifiedItemName()} : {MathF.Round(bd)}%");
                     _viewModel.TorsoDurability = $"{MathF.Round(bd)}%";
                 }
@@ -175,6 +187,7 @@ namespace DurabilityOverhaul.Missions
                 var gloves = agent.SpawnEquipment[EquipmentIndex.Gloves];
                 if (gloves.Item != null && TryGetDurability(gloves, out float gd))
                 {
+                    _viewModel.ArmsSprite = "arms_icon";
                     parts.Add($"{gloves.GetModifiedItemName()} : {MathF.Round(gd)}%");
                     _viewModel.ArmsDurability = $"{MathF.Round(gd)}%";
                 }
@@ -182,6 +195,7 @@ namespace DurabilityOverhaul.Missions
                 var legs = agent.SpawnEquipment[EquipmentIndex.Leg];
                 if (legs.Item != null && TryGetDurability(legs, out float ld))
                 {
+                    _viewModel.LegsSprite = "legs_icon";
                     parts.Add($"{legs.GetModifiedItemName()} : {MathF.Round(ld)}%");
                     _viewModel.LegsDurability = $"{MathF.Round(ld)}%";
                 }
@@ -189,6 +203,7 @@ namespace DurabilityOverhaul.Missions
                 var mountArmor = agent.SpawnEquipment[EquipmentIndex.HorseHarness];
                 if (mountArmor.Item != null && TryGetDurability(mountArmor, out float had))
                 {
+                    _viewModel.MountArmorSprite = "harness_icon";
                     parts.Add($"{mountArmor.GetModifiedItemName()} : {MathF.Round(had)}%");
                     _viewModel.MountArmorDurability = $"{MathF.Round(had)}%";
                 }
