@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
+using TaleWorlds.CampaignSystem.GameMenus;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -93,7 +94,7 @@ namespace DurabilityOverhaul
         {
             IAgent oneToOneConversationAgent = Campaign.Current.ConversationManager.OneToOneConversationAgent;
             if (oneToOneConversationAgent == null) return null;
-            LocationCharacter locationCharacter = Settlement.CurrentSettlement.LocationComplex.FindCharacter(oneToOneConversationAgent);
+            LocationCharacter locationCharacter = Settlement.CurrentSettlement?.LocationComplex?.FindCharacter(oneToOneConversationAgent);
             string? specialTag = locationCharacter?.SpecialTargetTag;
             if (!string.IsNullOrEmpty(specialTag))
             {
@@ -101,7 +102,44 @@ namespace DurabilityOverhaul
                 if (setOwnerCharacterProperties) StringHelpers.SetCharacterProperties("OWNER", workshop?.Owner.CharacterObject, null, false);
                 return workshop;
             }
-            else return null;
+            // Map conversation: partner has no LocationCharacter, so use workshop set by RepairOptionsMenuBuilder via WorkshopsCharactersCampaignBehavior._currentWorkshop.
+            var wccb = Campaign.Current.GetCampaignBehavior<WorkshopsCharactersCampaignBehavior>();
+            if (wccb != null)
+            {
+                var cached = Traverse.Create(wccb).Field("_currentWorkshop").GetValue() as Workshop;
+                if (cached != null)
+                {
+                    if (setOwnerCharacterProperties) StringHelpers.SetCharacterProperties("OWNER", cached.Owner?.CharacterObject, null, false);
+                    return cached;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Returns the index within a game menu of the first option whose IdString matches <paramref name="optionIdString"/>.
+        /// Uses reflection to access CampaignGameStarter.GetPresumedGameMenu and GameMenu.MenuOptions.
+        /// If the menu or option is not found, returns <paramref name="fallbackValue"/> (default -1).
+        /// </summary>
+        public static int GetMenuOptionIndex(CampaignGameStarter starter, string menuId, string optionIdString, int fallbackValue = -1)
+        {
+            if (starter == null || string.IsNullOrEmpty(menuId) || string.IsNullOrEmpty(optionIdString))
+                return fallbackValue;
+
+            try
+            {
+                var menu = Traverse.Create(starter).Method("GetPresumedGameMenu", menuId).GetValue<GameMenu>();
+                if (menu == null)
+                    return fallbackValue;
+
+                var options = menu.MenuOptions.ToList();
+                int index = options.FindIndex(o => o.IdString == optionIdString);
+                return index >= 0 ? index : fallbackValue;
+            }
+            catch
+            {
+                return fallbackValue;
+            }
         }
 
         /// <summary>True when the inventory screen is showing the warehouse of a smithy-type workshop (only then show RT widget).</summary>

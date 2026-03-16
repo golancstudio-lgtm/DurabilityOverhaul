@@ -49,8 +49,6 @@
     <string id="W4hxOHEozcj2" text="Minimum relation with a notable to repair at their settlement. 0 = neutral allowed." />
     <string id="Mz6B63rN6mzR" text="Enable durability decay" />
     <string id="d0scriYypIgA" text="When enabled, weapon durability decreases over time. When disabled, decay does not run." />
-    <string id="5lPcdES7Kef6" text="Decay cooldown (hours)" />
-    <string id="Rk2hPdfXuui5" text="Campaign hours between each decay tick. Higher = slower decay." />
     <string id="sYt1Sxo6tBxF" text="Decay amount per tick (max)" />
     <string id="bPPD0aBDTwiH" text="Maximum durability points removed per tick (random 0 to this value)." />
     <string id="tnhNJUFYTm23" text="Min damage at 0% durability" />
@@ -71,5 +69,10 @@
     <string id="ATYKckftwNiw" text="Repair tokens needed per weapon in the 75–100% band." />
     <string id="DZmTlB0d2FV9" text="New weapons start at full durability" />
     <string id="U7sGlOaxP4Qh" text="If enabled, newly-created weapons start at 100% durability instead of a random value." />
+    <string id="9kLmN2pQrS4T" text="Repair options" />
+    <string id="5xYzA7bCdE0F" text="Repair options" />
+    <string id="3gHiJ8kLmN1O" text="Visit blacksmith" />
+    <string id="6pQrS2tUvW5X" text="Visit smithy owner" />
+    <string id="2yZaB9cDeF4G" text="Visit your smithy" />
   </strings>
 </base>

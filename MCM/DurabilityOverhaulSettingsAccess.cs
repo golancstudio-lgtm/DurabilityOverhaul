@@ -10,13 +10,12 @@ namespace DurabilityOverhaul.MCM
     {
         public static bool ShowDebugMessages => DurabilityOverhaulSettings.Instance?.ShowDebugMessages ?? false;
         public static bool EnableDurabilityDecay => DurabilityOverhaulSettings.Instance?.EnableDurabilityDecay ?? true;
-        public static float DecayCooldownHours => DurabilityOverhaulSettings.Instance?.DecayCooldownHours ?? 2f;
-        public static float DecayAmountPerTickMax => DurabilityOverhaulSettings.Instance?.DecayAmountPerTickMax ?? 10f;
+        public static float DecayAmountPerDayMax => DurabilityOverhaulSettings.Instance?.DecayAmountPerDayMax ?? 5f;
         public static float MinDamageAtZeroDurability => DurabilityOverhaulSettings.Instance?.MinDamageAtZeroDurability ?? 0.5f;
         public static float MaxDamageAt100Durability => DurabilityOverhaulSettings.Instance?.MaxDamageAt100Durability ?? 1f;
-        public static float CombatDecayPerHitMax => DurabilityOverhaulSettings.Instance?.CombatDecayPerHitMax ?? 1f;
+        public static float CombatDecayPerHitMax => DurabilityOverhaulSettings.Instance?.CombatDecayPerHitMax ?? 0.25f;
         public static int RelationThresholdForRepair => DurabilityOverhaulSettings.Instance?.RelationThresholdForRepair ?? 0;
-        public static int RepairCostDivisor => DurabilityOverhaulSettings.Instance?.RepairCostDivisor ?? 5;
+        public static int RepairCostDivisor => DurabilityOverhaulSettings.Instance?.RepairCostDivisor ?? 15;
         public static float RepairCostMultiplierOwnWorkshop => DurabilityOverhaulSettings.Instance?.RepairCostMultiplierOwnWorkshop ?? 0.5f;
         public static float RepairCostMultiplierPayNotable => DurabilityOverhaulSettings.Instance?.RepairCostMultiplierPayNotable ?? 1f;
         public static float RepairCostMultiplierPayBlacksmith => DurabilityOverhaulSettings.Instance?.RepairCostMultiplierPayBlacksmith ?? 2f;

@@ -12,6 +12,7 @@ using TaleWorlds.CampaignSystem.Settlements.Workshops;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Inventory;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection;
+using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
@@ -38,7 +39,7 @@ namespace DurabilityOverhaul.Behavior
 
         public void RegisterDurability(DurabilityKey item)
         {
-            float value = DurabilityOverhaulSettingsAccess.NewWeaponsStartAtFullDurability ? 100f : MBRandom.RandomFloatRanged(0, 100);
+            float value = item.fromBattle ? MBRandom.RandomFloatRanged(0, 100) : DurabilityOverhaulSettingsAccess.NewWeaponsStartAtFullDurability ? 100f : MBRandom.RandomFloatRanged(0, 100);
             RegisterDurability(item, value);
         }
         
@@ -177,7 +178,7 @@ namespace DurabilityOverhaul.Behavior
 
         public override void RegisterEvents()
         {
-            CampaignEvents.TickEvent.AddNonSerializedListener(this, ReduceDurability);
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, ReduceDurability);
             CampaignEvents.OnAfterSessionLaunchedEvent.AddNonSerializedListener(this, new Action<CampaignGameStarter>(OnAfterSessionLaunchedEvent));
             CampaignEvents.OnPlayerBattleEndEvent.AddNonSerializedListener(this, x => RemoveAllBattleElements());
         }
@@ -190,6 +191,7 @@ namespace DurabilityOverhaul.Behavior
         private void AddDialogs(CampaignGameStarter starter)
         {
             new RepairDialogBuilder(this).AddDialogs(starter);
+            RepairOptionsMenuBuilder.AddRepairOptionsMenu(starter);
         }
 
         /// <summary>Called when a repair dialog is opened: ensure all weapons have durability, validate, then update text variables.</summary>
@@ -227,7 +229,7 @@ namespace DurabilityOverhaul.Behavior
         {
             if (Hero.MainHero.MapFaction.IsAtWarWith(Settlement.CurrentSettlement.MapFaction))
             {
-                explanation = new TextObject("{=jRmIeYRpLR3g}You cannot repair your weapons in an enemy town.");
+                explanation = new TextObject("{=jRmIeYRpLR3g}You cannot have your gear repaired in an enemy settlement.");
                 return false;
             }
             explanation = null;
@@ -292,18 +294,18 @@ namespace DurabilityOverhaul.Behavior
         {
             if (rtNeeded <= 0)
             {
-                explanation = new TextObject("{=ANXbS3GxkPxn}There is nothing to repair in this option.");
+                explanation = new TextObject("{=ANXbS3GxkPxn}Nothing here needs repair.");
                 return false;
             }
             int relThreshold = DurabilityOverhaulSettingsAccess.RelationThresholdForRepair;
             if (Hero.OneToOneConversationHero != null && Hero.OneToOneConversationHero.IsNotable && Hero.OneToOneConversationHero.GetRelationWithPlayer() < relThreshold)
             {
-                explanation = new TextObject("{=r2nEr57r0zvJ}Improve your relation to repair your weapons at this notable.");
+                explanation = new TextObject("{=r2nEr57r0zvJ}You need a higher relation with the notable to have your gear repaired at this settlement.");
                 return false;
             }
             if (Hero.MainHero.Gold < cost)
             {
-                explanation = new TextObject("{=S2tB6vfJ6NoF}You don't have enough money to repair all of your weapons.");
+                explanation = new TextObject("{=S2tB6vfJ6NoF}You don't have enough denars to repair all of your weapons, armor, and shields.");
                 return false;
             }
             else
@@ -367,20 +369,14 @@ namespace DurabilityOverhaul.Behavior
         private static float GetValuePerRT(int rtNeeded, int originalCostGold) =>
             rtNeeded > 0 ? (float)originalCostGold / rtNeeded : 0f;
 
-        private void ReduceDurability(float dt)
+        private void ReduceDurability()
         {
             if (!DurabilityOverhaulSettingsAccess.EnableDurabilityDecay) return;
 
-            float cooldown = DurabilityOverhaulSettingsAccess.DecayCooldownHours;
-            float maxDecay = DurabilityOverhaulSettingsAccess.DecayAmountPerTickMax;
-            timeFromLastDecay += dt;
-            if (timeFromLastDecay >= cooldown)
-            {
-                EnsureAllPlayerWeaponsHaveDurability();
-                foreach (var key in _itemRosterElementDurabilityValues.Keys.ToList())
-                    SetDurability(key, GetDurability(key) - MBRandom.RandomFloatRanged(0, maxDecay));
-                timeFromLastDecay = 0;
-            }
+            float maxDailyDecay = DurabilityOverhaulSettingsAccess.DecayAmountPerDayMax;
+            EnsureAllPlayerWeaponsHaveDurability();
+            foreach (var key in _itemRosterElementDurabilityValues.Keys.ToList())
+                SetDurability(key, GetDurability(key) - MBRandom.RandomFloatRanged(0, maxDailyDecay));
         }
 
         public override void SyncData(IDataStore dataStore)

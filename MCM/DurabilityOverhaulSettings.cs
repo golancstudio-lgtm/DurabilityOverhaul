@@ -26,14 +26,13 @@ namespace DurabilityOverhaul.MCM
 
         public bool ShowDebugMessages { get; set; } = false;
         public bool EnableDurabilityDecay { get; set; } = true;
-        public float DecayCooldownHours { get; set; } = 2f;
-        public float DecayAmountPerTickMax { get; set; } = 10f;
+        public float DecayAmountPerDayMax { get; set; } = 5f;
         public float MinDamageAtZeroDurability { get; set; } = 0.5f;
         public float MaxDamageAt100Durability { get; set; } = 1f;
         /// <summary>Max durability points removed per weapon hit (random 0 to this value). Combat decay is always active.</summary>
-        public float CombatDecayPerHitMax { get; set; } = 1f;
+        public float CombatDecayPerHitMax { get; set; } = 0.25f;
         public int RelationThresholdForRepair { get; set; } = 0;
-        public int RepairCostDivisor { get; set; } = 5;
+        public int RepairCostDivisor { get; set; } = 15;
         public float RepairCostMultiplierOwnWorkshop { get; set; } = 0.5f;
         public float RepairCostMultiplierPayNotable { get; set; } = 1f;
         public float RepairCostMultiplierPayBlacksmith { get; set; } = 2f;
@@ -46,14 +45,14 @@ namespace DurabilityOverhaul.MCM
 
         private static string RtPerWeaponLabel(string band)
         {
-            var to = new TextObject("{=IoFDfxfrTdx0}RT per weapon ({BAND})");
+            var to = new TextObject("{=IoFDfxfrTdx0}RT per item ({BAND} range)");
             to.SetTextVariable("BAND", band);
             return to.ToString();
         }
 
         private static string RtPerWeaponHint(string band)
         {
-            var to = new TextObject("{=ATYKckftwNiw}Repair tokens needed per weapon in the {BAND} band.");
+            var to = new TextObject("{=ATYKckftwNiw}Repair tokens needed per item in the {BAND} durability range.");
             to.SetTextVariable("BAND", band);
             return to.ToString();
         }
@@ -72,6 +71,8 @@ namespace DurabilityOverhaul.MCM
                 // MCM/ButterLib not available; run mod with default settings and no MCM UI.
                 return;
             }
+            builder.SetFormat("json");
+            builder.SetFolderName("Global\\DurabilityOverhaul");
 
             // General
             builder.CreateGroup(new TextObject("{=dy618XA4vtKd}General").ToString(),
@@ -83,7 +84,7 @@ namespace DurabilityOverhaul.MCM
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText(new TextObject("{=vGGPpYutmpSK}Show in-game messages for durability reduction and missing durability in combat. Turn off for normal play.").ToString()))
+                            .SetHintText(new TextObject("{=vGGPpYutmpSK}Show messages when durability is reduced or missing in combat. Turn off for normal play.").ToString()))
             );
 
             // Gameplay (Relation threshold only; decay toggle lives in Gameplay/Decay)
@@ -97,7 +98,7 @@ namespace DurabilityOverhaul.MCM
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText(new TextObject("{=W4hxOHEozcj2}Minimum relation with a notable to repair at their settlement. 0 = neutral allowed.").ToString()))
+                            .SetHintText(new TextObject("{=W4hxOHEozcj2}Minimum relation with the notable to repair at their settlement. Set to 0 to allow neutral relation.").ToString()))
             );
 
             // Gameplay / Decay — first property is a group toggle so the UI can show/hide this group when off
@@ -110,24 +111,15 @@ namespace DurabilityOverhaul.MCM
                         toggleBuilder => toggleBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText(new TextObject("{=d0scriYypIgA}When enabled, weapon durability decreases over time. When disabled, decay does not run.").ToString()))
-                    .AddFloatingInteger(nameof(DecayCooldownHours),
-                        new TextObject("{=5lPcdES7Kef6}Decay cooldown (hours)").ToString(),
-                        0.25f, 24f,
-                        new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(DecayCooldownHours))!, this),
+                            .SetHintText(new TextObject("{=d0scriYypIgA}When enabled, weapon, armor, and shield durability decreases over time. When disabled, durability does not decay.").ToString()))
+                    .AddFloatingInteger(nameof(DecayAmountPerDayMax),
+                        new TextObject("{=sYt1Sxo6tBxF}Decay amount per day (max)").ToString(),
+                        0.5f, 20f,
+                        new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(DecayAmountPerDayMax))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText(new TextObject("{=Rk2hPdfXuui5}Campaign hours between each decay tick. Higher = slower decay.").ToString())
-                            .AddValueFormat("F1"))
-                    .AddFloatingInteger(nameof(DecayAmountPerTickMax),
-                        new TextObject("{=sYt1Sxo6tBxF}Decay amount per tick (max)").ToString(),
-                        0.5f, 25f,
-                        new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(DecayAmountPerTickMax))!, this),
-                        propBuilder => propBuilder
-                            .SetRequireRestart(false)
-                            .SetOrder(order++)
-                            .SetHintText(new TextObject("{=bPPD0aBDTwiH}Maximum durability points removed per tick (random 0 to this value).").ToString())
+                            .SetHintText(new TextObject("{=bPPD0aBDTwiH}Maximum durability points removed per in-game day (random 0 to this value).").ToString())
                             .AddValueFormat("F1"))
             );
 
@@ -146,7 +138,7 @@ namespace DurabilityOverhaul.MCM
                             .AddValueFormat("P0"))
                     .AddFloatingInteger(nameof(MaxDamageAt100Durability),
                         new TextObject("{=Oki2PhLTotPI}Max damage at 100% durability").ToString(),
-                        0f, 1f,
+                        1f, 2f,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(MaxDamageAt100Durability))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
@@ -155,12 +147,12 @@ namespace DurabilityOverhaul.MCM
                             .AddValueFormat("P0"))
                     .AddFloatingInteger(nameof(CombatDecayPerHitMax),
                         new TextObject("{=ndh0HzJDfAtg}Durability decay per hit (max)").ToString(),
-                        0f, 10f,
+                        0f, 1f,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(CombatDecayPerHitMax))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText(new TextObject("{=MPYt1y8vgvCz}Maximum durability points removed per weapon hit (random 0 to this value). Combat decay is always active.").ToString())
+                            .SetHintText(new TextObject("{=MPYt1y8vgvCz}Maximum durability points removed per weapon or shield hit (random 0 to this value). Combat decay is always active.").ToString())
                             .AddValueFormat("F1"))
             );
 
@@ -170,12 +162,12 @@ namespace DurabilityOverhaul.MCM
                     .SetGroupOrder(order++)
                     .AddInteger(nameof(RepairCostDivisor),
                         new TextObject("{=2k14ABjB2BJl}Repair cost divisor").ToString(),
-                        1, 20,
+                        1, 50,
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(RepairCostDivisor))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText(new TextObject("{=31zzvegTCNvx}Divides repair gold cost. Higher = cheaper repairs. Default 5.").ToString()))
+                            .SetHintText(new TextObject("{=31zzvegTCNvx}Divides repair cost in denars. Higher = cheaper repairs. Default 15.").ToString()))
                     .AddFloatingInteger(nameof(RepairCostMultiplierOwnWorkshop),
                         new TextObject("{=jiXT7IJEJxBL}Repair cost multiplier (own workshop)").ToString(),
                         0.25f, 1f,
@@ -230,17 +222,57 @@ namespace DurabilityOverhaul.MCM
             );
 
             // New weapons
-            builder.CreateGroup(new TextObject("{=8vY6YRlBCt6l}New weapons").ToString(),
+            builder.CreateGroup(new TextObject("{=8vY6YRlBCt6l}New weapons, armor, and shields").ToString(),
                 groupBuilder => groupBuilder
                     .SetGroupOrder(order++)
                     .AddBool(nameof(NewWeaponsStartAtFullDurability),
-                        new TextObject("{=DZmTlB0d2FV9}New weapons start at full durability").ToString(),
+                        new TextObject("{=DZmTlB0d2FV9}New weapons, armor, and shields start at full durability").ToString(),
                         new PropertyRef(typeof(DurabilityOverhaulSettings).GetProperty(nameof(NewWeaponsStartAtFullDurability))!, this),
                         propBuilder => propBuilder
                             .SetRequireRestart(false)
                             .SetOrder(order++)
-                            .SetHintText(new TextObject("{=U7sGlOaxP4Qh}If enabled, newly-created weapons start at 100% durability instead of a random value.").ToString()))
+                            .SetHintText(new TextObject("{=U7sGlOaxP4Qh}If enabled, newly created weapons, armor, and shields start at 100% durability instead of a random value.").ToString()))
             );
+
+            // Presets
+
+            // Casual: slower decay, cheaper and lighter repairs
+            builder.CreatePreset("DurabilityOverhaul_Casual", "Casual (slower decay, cheaper repairs)", preset =>
+            {
+                preset.SetPropertyValue(nameof(EnableDurabilityDecay), true);
+                preset.SetPropertyValue(nameof(DecayAmountPerDayMax), 3f);
+                preset.SetPropertyValue(nameof(MinDamageAtZeroDurability), 0.6f);
+                preset.SetPropertyValue(nameof(MaxDamageAt100Durability), 1.1f);
+                preset.SetPropertyValue(nameof(CombatDecayPerHitMax), 0.15f);
+                preset.SetPropertyValue(nameof(RelationThresholdForRepair), -10);
+                preset.SetPropertyValue(nameof(RepairCostDivisor), 25);
+                preset.SetPropertyValue(nameof(RepairCostMultiplierOwnWorkshop), 0.4f);
+                preset.SetPropertyValue(nameof(RepairCostMultiplierPayNotable), 0.8f);
+                preset.SetPropertyValue(nameof(RepairCostMultiplierPayBlacksmith), 1.5f);
+                preset.SetPropertyValue(nameof(RtPerWeapon75To100), 20);
+                preset.SetPropertyValue(nameof(RtPerWeapon50To75), 40);
+                preset.SetPropertyValue(nameof(RtPerWeapon0To50), 80);
+                preset.SetPropertyValue(nameof(NewWeaponsStartAtFullDurability), true);
+            });
+
+            // Hardcore: faster decay, more punishing repairs
+            builder.CreatePreset("DurabilityOverhaul_Hardcore", "Hardcore (faster decay, costly repairs)", preset =>
+            {
+                preset.SetPropertyValue(nameof(EnableDurabilityDecay), true);
+                preset.SetPropertyValue(nameof(DecayAmountPerDayMax), 10f);
+                preset.SetPropertyValue(nameof(MinDamageAtZeroDurability), 0.3f);
+                preset.SetPropertyValue(nameof(MaxDamageAt100Durability), 1.0f);
+                preset.SetPropertyValue(nameof(CombatDecayPerHitMax), 0.75f);
+                preset.SetPropertyValue(nameof(RelationThresholdForRepair), 10);
+                preset.SetPropertyValue(nameof(RepairCostDivisor), 8);
+                preset.SetPropertyValue(nameof(RepairCostMultiplierOwnWorkshop), 0.75f);
+                preset.SetPropertyValue(nameof(RepairCostMultiplierPayNotable), 1.25f);
+                preset.SetPropertyValue(nameof(RepairCostMultiplierPayBlacksmith), 2.5f);
+                preset.SetPropertyValue(nameof(RtPerWeapon75To100), 35);
+                preset.SetPropertyValue(nameof(RtPerWeapon50To75), 70);
+                preset.SetPropertyValue(nameof(RtPerWeapon0To50), 140);
+                preset.SetPropertyValue(nameof(NewWeaponsStartAtFullDurability), false);
+            });
 
             try
             {

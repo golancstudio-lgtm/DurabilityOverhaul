@@ -1,0 +1,10 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "sync-localization",
+            "type": "shell",
+            "command": ".\\Sync-LocalizationFromCode.ps1"
+        }
+    ]
+}
